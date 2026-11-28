@@ -1,0 +1,16 @@
+{
+  "name": "@parallax/forge-bitbucket",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Parallax for Bitbucket: a Forge app that comments a pull request's blast radius",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@forge/api": "^7.0.0"
+  },
+  "devDependencies": {
+    "vitest": "5.0.4"
+  }
+}

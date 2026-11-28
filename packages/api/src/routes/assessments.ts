@@ -10,6 +10,7 @@ import {
   IdempotencyConflictError,
   listAssessments,
   NotFoundError,
+  parseCommitFilter,
   parsePrFilter,
 } from '../services/assessments.js';
 
@@ -69,12 +70,36 @@ export const assessmentRoutes: FastifyPluginAsync = async (app) => {
       config: { scopes: ['read'] },
       schema: {
         querystring: z
-          .object({ orgId: z.string().min(1).optional(), pr: z.string().min(1).optional() })
+          .object({
+            orgId: z.string().min(1).optional(),
+            pr: z.string().min(1).optional(),
+            // ?repo=OpenShell&head=<sha>[&base=<sha>]: the reports of those commits (prefixes allowed).
+            repo: z.string().min(1).optional(),
+            head: z.string().min(1).optional(),
+            base: z.string().min(1).optional(),
+          })
           .loose(),
       },
     },
     async (req, reply) => {
-      const { orgId, pr } = req.query as { orgId?: string; pr?: string };
+      const { orgId, pr, repo, head, base } = req.query as {
+        orgId?: string;
+        pr?: string;
+        repo?: string;
+        head?: string;
+        base?: string;
+      };
+      const wantsCommits = repo !== undefined || head !== undefined || base !== undefined;
+      const commitFilter = wantsCommits ? parseCommitFilter({ repo, head, base }) : undefined;
+      if (wantsCommits && !commitFilter) {
+        return reply.code(400).send({
+          type: 'about:blank',
+          title: 'Bad Request',
+          status: 400,
+          detail:
+            'repo and head are required together; head and base are hex commit hashes (7 to 40 characters)',
+        });
+      }
       // ?pr=owner/repo#123 devuelve sólo los informes de ese PR (filas ligeras, sin el motor).
       const prFilter = pr === undefined ? undefined : parsePrFilter(pr);
       if (pr !== undefined && !prFilter) {
@@ -89,6 +114,7 @@ export const assessmentRoutes: FastifyPluginAsync = async (app) => {
         assessments: await listAssessments(app.db, {
           ...(orgId ? { orgId } : {}),
           ...(prFilter ? { pr: prFilter } : {}),
+          ...(commitFilter ? { commits: commitFilter } : {}),
         }),
       };
     },
