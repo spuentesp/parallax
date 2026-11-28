@@ -46,6 +46,7 @@ function findingLine(f) {
 function changedSection(a, { repo, base, head }) {
   const lines = [
     `**What this pull request changed** (code graph, ${repo} ${base ?? '?'}..${head})`,
+    '',
   ];
   for (const f of (a.findings ?? []).slice(0, MAX_FINDINGS)) lines.push(findingLine(f));
   if ((a.findingsTotal ?? 0) > MAX_FINDINGS)
@@ -80,6 +81,7 @@ function predictedSection(expected) {
   if (targets.length === 0) {
     return [
       '**What the description predicts**',
+      '',
       '- It names no service or endpoint that Parallax knows.',
     ];
   }
