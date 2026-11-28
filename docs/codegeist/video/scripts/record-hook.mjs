@@ -25,6 +25,6 @@ if (req) { await s.move(req.x + 40, req.y, 900); await sleep(2500); }
 // ...and rest on the question nobody can answer.
 const q = await at(/which clients still call it/);
 if (q) { await s.move(q.x, q.y, 900); await s.move(q.x + Math.min(q.w, 270), q.y, 1500); }
-await sleep(1500);
+await sleep(3800);
 s.mark('end');
 await s.finish();

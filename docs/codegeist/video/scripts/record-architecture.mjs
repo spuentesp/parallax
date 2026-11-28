@@ -20,12 +20,12 @@ const t0 = Date.now();
 const at = async (sec) => { const wait = t0 + sec * 1000 - Date.now(); if (wait > 0) await sleep(wait); };
 
 // Times follow the narration (word position in the scene's audio).
-await at(0.6); await page.evaluate(() => window.step(1)); // the Forge app runs on Atlassian
-await at(4.2); await page.evaluate(() => window.step(2)); // one declared outbound domain
-await at(8.4); await page.evaluate(() => window.step(3)); // one machine: API and two engines
-await at(19); await page.evaluate(() => window.step(4)); // indexes, contracts, base vs head; baked graph
-await at(31); await page.evaluate((h) => { window.setHealth(h); window.step(5); }, health); // live health
-await at(35.3);
+await at(1.0); await page.evaluate(() => window.step(1)); // two Forge apps run on Atlassian
+await at(8.2); await page.evaluate(() => window.step(2)); // one declared outbound domain
+await at(12.9); await page.evaluate(() => window.step(3)); // one machine: API and two engines
+await at(22); await page.evaluate(() => window.step(4)); // indexes, contracts, base vs head; baked graph
+await at(35); await page.evaluate((h) => { window.setHealth(h); window.step(5); }, health); // live health
+await at(40.1);
 
 // "...and its own web console": the same server's map. Loading is cut from the edit.
 s.mark('cut1_from');

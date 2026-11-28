@@ -37,6 +37,7 @@
   #health { position: absolute; left: 56px; top: 556px; width: 1168px; font-family: ui-monospace, "SF Mono", Menlo, monospace;
     font-size: 15px; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 14px 18px; }
   #health b { color: var(--ok); }
+  #atl h2.second { margin-top: 16px; }
   .foot { position: absolute; left: 20px; right: 20px; bottom: 18px; font-size: 13.5px; color: var(--muted); }
   .step { opacity: 0; transform: translateY(10px); transition: opacity .7s ease, transform .7s ease; }
   .step.on { opacity: 1; transform: none; }
@@ -46,18 +47,21 @@
 </head>
 <body>
   <h1>How it works</h1>
-  <div class="sub">One Forge app on your Atlassian site, one Parallax server, the code graph behind both.</div>
+  <div class="sub">Forge apps on your Atlassian site, one Parallax server, the code graph behind them.</div>
 
   <div id="atl" class="box step" data-step="1">
-    <span class="tag">Runs on Atlassian</span>
-    <h2>Forge app: parallax-codegeist</h2>
+    <span class="tag">Runs on Atlassian: two Forge apps</span>
+    <h2>parallax-codegeist</h2>
     <ul>
       <li>Jira issue panel (Custom UI)</li>
       <li>Rovo agent: Parallax Architect</li>
       <li>9 tools through the Atlassian MCP server (rovo:mcp)</li>
-      <li>Confluence pages from an editable template, with human notes read back</li>
+      <li>Two-way Confluence pages</li>
     </ul>
-    <p class="foot">Reads Jira and writes Confluence as the person using it.</p>
+    <h2 class="second">parallax-bitbucket</h2>
+    <ul>
+      <li>Comments every pull request, kept up to date</li>
+    </ul>
   </div>
 
   <div id="arrow" class="step" data-step="2">

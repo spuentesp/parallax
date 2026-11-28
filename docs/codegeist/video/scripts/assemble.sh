@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Join the fitted scenes into the final video: out/parallax-codegeist-1080p.mp4
-#   assemble.sh            (scenes 1-7, in order)
+#   assemble.sh            (scenes in playing order: the Bitbucket scene, 8, follows the Jira panel)
 set -euo pipefail
 out="$(cd "$(dirname "$0")/.." && pwd)/out"
 list="$out/fitted/concat.txt"
 : > "$list"
-for n in 1 2 3 4 5 6 7; do echo "file '$out/fitted/scene-$n.mp4'" >> "$list"; done
+for n in 1 2 8 3 4 5 6 7; do echo "file '$out/fitted/scene-$n.mp4'" >> "$list"; done
 joined="$out/fitted/joined.mp4"
 ffmpeg -v error -y -f concat -safe 0 -i "$list" -c:v libx264 -preset slow -crf 16 -c:a aac -b:a 192k "$joined"
 dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$joined")

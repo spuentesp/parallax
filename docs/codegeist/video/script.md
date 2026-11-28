@@ -12,6 +12,7 @@ third-party logos, no music.
 |---|---|---|---|
 | 1 | Hook | Jira issue OSP-10, description in view | 0:20 |
 | 2 | Jira panel | Open **Parallax impact** on OSP-10, scroll: prediction graph, PR headline, Talk to, next steps | 0:50 |
+| 8 | Bitbucket (shown after 2) | Bitbucket mirror, PR OSP-10: the comment Parallax for Bitbucket posted (headline, what changed, prediction, next steps) | 0:25 |
 | 3 | MCP | Terminal: Claude Code calls `parallax-node-impact`, then `parallax-ticket-review` on OSP-10's text | 0:60 |
 | 4 | Confluence | Page "Service architecture: nemoclaw": lozenges, generated sections, Human notes with Owner | 0:35 |
 | 5 | Rovo agent | Ask Rovo > @Parallax Architect: "What breaks if I change the openshell-gateway service in ws_cluster_a? Who should I talk to?" | 0:20 |
@@ -23,7 +24,7 @@ third-party logos, no music.
 ### 1. Hook
 A ticket says: remove the ListSandboxTemplates RPC. Simple enough. But who calls it? In a stack of
 services spread across repositories, that answer usually lives in one person's head. Parallax puts it
-next to the ticket.
+next to the ticket, and next to the pull request.
 
 ### 2. Jira panel
 This is the Parallax impact panel, a Forge app on the Jira issue. First, what the ticket predicts.
@@ -37,6 +38,12 @@ differ: the pull request touched exactly what the ticket named. One breaking cha
 ListSandboxTemplates removed, and one consumer that the engine proves is using it. Below that: who to
 talk to, and what to do next. A language model writes the explanation; every fact in it comes from
 the code graph.
+
+### 8. Bitbucket
+The same change reaches code review. Parallax for Bitbucket, a second Forge app, comments on a pull
+request as soon as it opens: what its commits really changed, what its description predicts, and what
+to do next, with a link back to the Jira ticket. It keeps that one comment up to date as the pull
+request changes. This is a Bitbucket mirror of the repository, so the same analysis applies.
 
 ### 3. MCP
 The same answers work outside Atlassian. The app exposes nine tools through the Atlassian MCP server,
@@ -61,8 +68,8 @@ ask in plain language. It answers with the consumers the code proves, the owner 
 wrote in Confluence, and a link to the service's page.
 
 ### 6. How it works
-How it works. The Forge app runs on Atlassian and calls one declared outbound domain: a Parallax
-server on Fly.io. One machine runs the Parallax API and two Lain code-graph engines, one per code
+How it works. Two Forge apps run on Atlassian, one for Jira and Confluence and one for Bitbucket, and
+both call one declared outbound domain: a Parallax server on Fly.io. One machine runs the Parallax API and two Lain code-graph engines, one per code
 cluster, over public repositories at pinned commits. Lain indexes the code, links services through
 their contracts, gRPC and HTTP, and compares a pull request's base and head snapshots. The graph is
 built into the image, so a restart restores it in about a minute instead of indexing from scratch.
