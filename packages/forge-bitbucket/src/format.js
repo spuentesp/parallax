@@ -57,7 +57,8 @@ function changedSection(a, { repo, base, head }) {
       .slice(0, MAX_UNCOMPARED)
       .map((u) => `\`${u.endpoint}\``)
       .join(', ');
-    const more = uncompared.length > MAX_UNCOMPARED ? ', …' : '';
+    const more =
+      uncompared.length > MAX_UNCOMPARED ? ` and ${uncompared.length - MAX_UNCOMPARED} more` : '';
     lines.push(
       `- ${plural(a.counts?.couldNotCompare ?? uncompared.length, 'method')} in changed interface files could not be compared (no schema): ${names}${more}. That is not evidence that they changed.`,
     );

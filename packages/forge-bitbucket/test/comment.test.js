@@ -88,6 +88,7 @@ describe('formatComment', () => {
       '**Breaking** · `rpc:openshell.v1.OpenShell/ListSandboxTemplates` EndpointRemoved · proven by the engine · 1 consumer: OpenShell (1)',
     );
     expect(text).toContain('8 methods in changed interface files could not be compared');
+    expect(text).toContain('`rpc:m4` and 3 more. That is not evidence');
     expect(text).toContain('Coverage is incomplete');
   });
 
