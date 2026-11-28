@@ -12,6 +12,7 @@ Parallax for Atlassian is a **plugin plus a server**.
 | Part | What it is | Where it runs |
 |---|---|---|
 | **Forge app** `parallax-codegeist` | The plugin you install. Adds a Jira issue panel, a Rovo agent, MCP tools and Confluence pages. | Atlassian Forge, on your site |
+| **Forge app** `parallax-bitbucket` | Optional second app. Comments every pull request with its blast radius. A separate app because Forge apps that span several Atlassian apps support only Jira and Confluence. | Atlassian Forge, in a Bitbucket workspace |
 | **Parallax server** | Fastify API + the Lain code-graph engine, already indexed on two demo workspaces. | Fly.io: `https://marbled-river-9619.fly.dev` |
 
 **The Forge app needs the Parallax server to be running.** Every tool calls it through one
@@ -194,6 +195,31 @@ Connected apps > parallax-codegeist).
 Every consumer edge carries a proof level: **deterministic** means the code proves it,
 **inferred** means a heuristic found it and a person should check.
 
+### Option D: Parallax for Bitbucket (pull request comments)
+
+When a pull request is opened or updated, Parallax for Bitbucket posts one comment and keeps it up to
+date:
+
+- **What this pull request changed**: the stored analysis of its commits. Contract changes come with
+  the engine's proof, and the comment also lists the methods that could not be compared, the code
+  impact and the coverage.
+- **What the description predicts**: the services and endpoints the title and description name, who
+  depends on them, and each dependency's proof level.
+- **What to do next**, plus a link to the Jira ticket named in the branch or title (for example
+  `OSP-10-...`).
+
+The pull request finds its analysis by its commits. Our demo workspace mirrors the NVIDIA
+repositories, so the commits are identical and the GitHub analyses apply. On a repository Parallax has
+not indexed, the comment says that the commits have not been analysed, and shows only the prediction
+from the description.
+
+To try it, install the Bitbucket app from its installation link into a **shared** Bitbucket workspace
+(Forge does not support personal workspaces), then open a pull request. Its description should name a
+service or endpoint, for example one of the tickets above. The comment arrives within a minute.
+
+The four demo pull requests in our workspace show full comments. Their branches carry the Jira keys
+OSP-10, OSP-2, OSP-9 and OSP-4, the same tickets as above.
+
 ## 4. Try the two-way pages
 
 1. Ask for `parallax-publish-service-doc` for `svc:nemoclaw` in any space you own (use its **space
@@ -221,7 +247,10 @@ A page that Parallax did not create is never overwritten, even if it has the sam
   proof it does not have.
 - Confluence pages are written as the calling user, so Confluence's own space permissions apply.
 - External MCP exposure and `rovo:mcp` are Atlassian Preview features.
-- The Forge app is not eligible for "Runs on Atlassian": it calls an external server by design.
+- Neither Forge app is eligible for "Runs on Atlassian": both call an external server by design.
+- A Bitbucket install has no Jira or Confluence context, so its comment does not show the owners
+  written on Confluence pages (the Jira panel and the tools do). Its prediction comes from the pull
+  request's own title and description.
 
 Source: <https://github.com/spuentesp/parallax> (MIT) · Support: <https://github.com/spuentesp/parallax/issues> ·
 Privacy: <https://github.com/spuentesp/parallax/blob/main/docs/codegeist/privacy.md>
