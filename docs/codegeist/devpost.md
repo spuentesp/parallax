@@ -31,8 +31,9 @@ Parallax reads a multi-repository code graph and turns it into blast-radius answ
   that PR's real analysis next to the prediction, with a one-line headline of how they differ (the
   drift), who to talk to, and ranked next steps.
 - **Bitbucket pull request comments.** Parallax for Bitbucket comments every pull request as soon as it
-  opens: what its commits really changed, what its description predicts, and what to do next, with
-  the Jira ticket linked. It keeps that one comment up to date as the pull request changes.
+  opens: what its commits really changed (for commits Parallax has analysed; otherwise it says so and
+  shows the prediction from the description), what its description predicts, and what to do next,
+  with the Jira ticket linked. It keeps that one comment up to date as the pull request changes.
 - **Atlassian MCP tools (rovo:mcp).** Nine tools let any MCP client, such as Claude Code, ask the same
   questions: "what breaks if I change openshell-gateway?", "review this ticket against its pull
   request". Every consumer comes with its call sites and a proof level, and with the owner people wrote
@@ -138,6 +139,6 @@ without overclaiming. The video shows a real Claude Code session using the tools
 
 - Video: `<YouTube link>`
 - Installation link (Jira and Confluence): `<install link for parallax-codegeist>`
-- Installation link (Bitbucket): `<install link for parallax-bitbucket>`
+- Installation link (Bitbucket): https://developer.atlassian.com/console/install/57d9d374-ea3b-4e13-8bf0-4f5059800bab?signature=AYABeKhKtJJjVG9VfVk8zDA%2FZ4YAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB6hyUrAZ3HXfRT6H7OQmDlAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDMqWAzu8fWKw%2Bx4SigIBEIA7VlCnfq7I2MSaAnmPHiCIhwg57ynjnBDzTqhbf08C%2Bt7p0Cc%2BR5%2FKv6Jm5B3zdWcUT4jE1A9Zlz%2BfHPkAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGHZACbP5cSmU87iul3SQfzAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMZ%2BL2AEZWRWuUV87RAgEQgDtx9LLy5D1IoSvTNH41g3PFqmsA2l%2BfHtYH%2FPtOEbojIMsL6pJJ4WjDlJx2cyG0E26z%2Bpb2AM%2FLHJInnAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAUDNE2bXNql%2FOW7nXRXNlRwAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxpoFNsnwk4o8ElOWECARCAO7l%2F7GHvqap4fetH8anIxl3tstdK34B7Wm6S6gnIa50qi3E58mn1efFWTTaMNZwIQLje2Of%2Bn8sDuoQlAgAAAAAMAAAQAAAAAAAAAAAAAAAAAA6ZwiXzW6GTh9zBV2nb6JX%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ2Ed8GwSNqNul4R1l5fMaV2hFe6mBFx4D9uGjRuz2gxiZDQES5EdAyswx0wjGE%2BRxhS8QxjDQtsLJFKIXZDZsQuHQ%3D&product=bitbucket
 - Testing instructions: https://github.com/spuentesp/parallax/blob/main/docs/codegeist/testing-instructions.md
 - Source (MIT): https://github.com/spuentesp/parallax
