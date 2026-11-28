@@ -92,6 +92,19 @@ describe('formatComment', () => {
     expect(text).toContain('Coverage is incomplete');
   });
 
+  it('separates every heading from its list with a blank line (Bitbucket Markdown needs it)', () => {
+    const lines = text.split('\n');
+    for (const h of [
+      '**What this pull request changed**',
+      '**What the description predicts**',
+      '**What to do next**',
+    ]) {
+      const i = lines.findIndex((l) => l.startsWith(h));
+      expect(i, h).toBeGreaterThan(-1);
+      expect(lines[i + 1], h).toBe('');
+    }
+  });
+
   it('keeps proof levels apart in the prediction', () => {
     expect(text).toContain(
       'OpenShell (proven by code), nemoclaw (proven by code), openshell-sdk (inferred)',

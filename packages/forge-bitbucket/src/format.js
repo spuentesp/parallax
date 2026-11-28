@@ -83,7 +83,7 @@ function predictedSection(expected) {
       '- It names no service or endpoint that Parallax knows.',
     ];
   }
-  const lines = ['**What the description predicts**'];
+  const lines = ['**What the description predicts**', ''];
   for (const t of targets.slice(0, MAX_TARGETS)) {
     const consumers = (t.consumers ?? [])
       .slice(0, MAX_CONSUMERS)
@@ -127,7 +127,7 @@ export function formatComment(review, pr, { jiraBase } = {}) {
     out.push('', ...predictedSection(review.expected));
     const steps = p.nextSteps ?? review.nextSteps ?? [];
     if (steps.length > 0) {
-      out.push('', '**What to do next**', ...steps.map((s, i) => `${i + 1}. ${s}`));
+      out.push('', '**What to do next**', '', ...steps.map((s, i) => `${i + 1}. ${s}`));
     }
   }
 
