@@ -98,10 +98,17 @@ async function parallaxPost(path, body, token) {
   return res.json();
 }
 
+// The Atlassian site the app runs on, from the Forge invocation context: the
+// cloud id when present, else the site URL. Stored with every annotation so the
+// server (and hosts without Confluence context) can tell which site it came from.
+export function sourceSiteOf(context) {
+  return context?.cloudId ?? context?.siteUrl ?? null;
+}
+
 // Build the POST /api/annotations entries from lookupAnnotations results.
 // `services[i]` is the service `found[i]` was looked up for. Only services whose
 // page really carried annotations are sent: an owner is never invented.
-export function annotationEntries(services, found, readAt = Date.now()) {
+export function annotationEntries(services, found, readAt = Date.now(), sourceSite = null) {
   const entries = [];
   services.forEach((service, i) => {
     const hit = found[i];
@@ -110,6 +117,7 @@ export function annotationEntries(services, found, readAt = Date.now()) {
       service,
       annotations: hit.annotations,
       ...(hit.pageUrl ? { sourceUrl: hit.pageUrl } : {}),
+      ...(sourceSite ? { sourceSite } : {}),
       readAt,
     });
   });
@@ -231,7 +239,7 @@ async function loadNodeImpact(workspaceId, nodeId) {
 // blast radius is still returned, just without annotations. Whatever IS read is also
 // sent to the Parallax server (syncAnnotations), so the Bitbucket app can show it too;
 // that sync is best effort as well and never fails the panel.
-async function withAnnotations(impact) {
+async function withAnnotations(impact, context) {
   const targets = impact.consumers.slice(0, MAX_ANNOTATION_LOOKUPS);
   try {
     const services = targets.map((c) => c.service);
@@ -241,7 +249,7 @@ async function withAnnotations(impact) {
       c.confluencePage = found[i].pageUrl;
       if (found[i].annotations) c.annotations = found[i].annotations;
     });
-    await syncAnnotations(annotationEntries(services, found));
+    await syncAnnotations(annotationEntries(services, found, Date.now(), sourceSiteOf(context)));
     return impact;
   } catch {
     return {
@@ -252,9 +260,11 @@ async function withAnnotations(impact) {
 }
 
 // Who consumes a node and what it depends on, with provenance. This is the blast radius.
-export async function nodeImpact(payload) {
+// Forge passes the invocation context as the second argument; it carries the site
+// (cloud id) the app is installed on, stored with any annotation we sync.
+export async function nodeImpact(payload, context) {
   const data = await loadNodeImpact(payload.workspaceId, payload.nodeId);
-  return data.error ? data : compact(await withAnnotations(data));
+  return data.error ? data : compact(await withAnnotations(data, context));
 }
 
 // The longest ticket text we analyse; the rest is ignored.
@@ -268,7 +278,7 @@ const MAX_CONSUMERS_IN_REVIEW = 6;
 // Attach Confluence annotations (owner, criticality) to every distinct consumer of every
 // target, with one lookup per service. Best effort, like withAnnotations. The annotations
 // that are read are also sent to the Parallax server (best effort, never fails the answer).
-async function annotateTargets(result) {
+async function annotateTargets(result, context) {
   const services = [...new Set(result.targets.flatMap((t) => t.consumers.map((c) => c.service)))];
   try {
     const looked = services.slice(0, MAX_ANNOTATION_LOOKUPS);
@@ -282,14 +292,14 @@ async function annotateTargets(result) {
         if (hit.annotations) c.annotations = hit.annotations;
       }
     }
-    await syncAnnotations(annotationEntries(looked, found));
+    await syncAnnotations(annotationEntries(looked, found, Date.now(), sourceSiteOf(context)));
   } catch {
     result.annotationsUnavailable = 'Confluence annotations could not be read for this user.';
   }
 }
 
 // Predict what a piece of text will touch (not size-capped; callers cap).
-async function buildExpected(text, workspaceId) {
+async function buildExpected(text, workspaceId, context) {
   const list = await parallax('/api/workspaces');
   if (list.error) return list;
   let workspaces = (list.workspaces || []).map((w) => ({ id: w.id, name: w.name }));
@@ -302,15 +312,15 @@ async function buildExpected(text, workspaceId) {
     search: async (id, term) => (await findNodes({ workspaceId: id, query: term })).results ?? [],
     impact: loadNodeImpact,
   });
-  await annotateTargets(result);
+  await annotateTargets(result, context);
   // Rebuild the graph after annotations so owners and criticality are drawn.
   result.graph = toGraph(result.targets);
   return result;
 }
 
 // Predict what a piece of text (a Jira ticket) will touch, before any code exists.
-export async function expectedImpact(payload) {
-  const result = await buildExpected(payload.text, payload.workspaceId);
+export async function expectedImpact(payload, context) {
+  const result = await buildExpected(payload.text, payload.workspaceId, context);
   return result.error ? result : compact(result);
 }
 
@@ -360,9 +370,9 @@ async function findPrAssessmentByScan(ref, rows) {
 
 // Everything a Jira ticket panel needs: the prediction from the ticket's words, the real
 // analysis of any pull request the ticket links, and how the two differ.
-export async function ticketReview(payload) {
+export async function ticketReview(payload, context) {
   const text = String(payload.text ?? '').slice(0, MAX_TEXT_CHARS);
-  const expected = await buildExpected(text, payload.workspaceId);
+  const expected = await buildExpected(text, payload.workspaceId, context);
   if (expected.error) return expected;
 
   const pullRequests = [];

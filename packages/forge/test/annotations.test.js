@@ -23,8 +23,14 @@ vi.mock('@forge/api', () => ({
   },
 }));
 
-const { annotationEntries, mergeStoredAnnotations, nodeImpact, reviewCommits, syncAnnotations } =
-  await import('../src/index.js');
+const {
+  annotationEntries,
+  mergeStoredAnnotations,
+  nodeImpact,
+  reviewCommits,
+  sourceSiteOf,
+  syncAnnotations,
+} = await import('../src/index.js');
 
 const BACKEND = 'https://marbled-river-9619.fly.dev';
 const PAGE_URL =
@@ -134,6 +140,37 @@ describe('annotationEntries', () => {
         readAt: 1234,
       },
     ]);
+  });
+
+  it('includes the source site (cloud id) from the Forge context when given', () => {
+    const entries = annotationEntries(
+      ['nemoclaw'],
+      [{ pageUrl: PAGE_URL, annotations: { owner: 'Platform team' } }],
+      1234,
+      'demo-cloud-id',
+    );
+    expect(entries).toEqual([
+      {
+        service: 'nemoclaw',
+        annotations: { owner: 'Platform team' },
+        sourceUrl: PAGE_URL,
+        sourceSite: 'demo-cloud-id',
+        readAt: 1234,
+      },
+    ]);
+  });
+});
+
+describe('sourceSiteOf', () => {
+  it('prefers the cloud id, falls back to the site URL, else null', () => {
+    expect(sourceSiteOf({ cloudId: 'cloud-1', siteUrl: 'https://demo.atlassian.net' })).toBe(
+      'cloud-1',
+    );
+    expect(sourceSiteOf({ siteUrl: 'https://demo.atlassian.net' })).toBe(
+      'https://demo.atlassian.net',
+    );
+    expect(sourceSiteOf(undefined)).toBeNull();
+    expect(sourceSiteOf({})).toBeNull();
   });
 });
 
@@ -304,13 +341,17 @@ describe('nodeImpact (Jira panel path)', () => {
       throw new Error(`unexpected GET ${u}`);
     };
 
-    const result = await nodeImpact({ workspaceId: 'ws1', nodeId: 'svc:openshell-gateway' });
+    const result = await nodeImpact(
+      { workspaceId: 'ws1', nodeId: 'svc:openshell-gateway' },
+      { cloudId: 'demo-cloud-id', siteUrl: 'https://demo.atlassian.net' },
+    );
     expect(result.error).toBeUndefined();
     const consumer = result.consumers[0];
     expect(consumer.service).toBe('nemoclaw');
     expect(consumer.annotations).toEqual({ owner: 'Platform team', criticality: 'High' });
     expect(consumer.confluencePage).toBe(PAGE_URL);
-    // The read annotations were still sent (best effort) with the annotate token.
+    // The read annotations were still sent (best effort) with the annotate token,
+    // and carry the source site from the Forge context.
     expect(h.posts).toHaveLength(1);
     const headers = h.posts[0].init?.headers;
     expect(headers.Authorization).toBe('Bearer ann-token');
@@ -320,6 +361,7 @@ describe('nodeImpact (Jira panel path)', () => {
         service: 'nemoclaw',
         annotations: { owner: 'Platform team', criticality: 'High' },
         sourceUrl: PAGE_URL,
+        sourceSite: 'demo-cloud-id',
         readAt: expect.any(Number),
       },
     ]);

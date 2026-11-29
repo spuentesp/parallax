@@ -29,7 +29,9 @@ resolver.define('review', async ({ context }) => {
   // text alone is enough if they cannot be read.
   const links = linksRes.ok ? await linksRes.json() : [];
 
-  const review = await ticketReview({ text: ticketText(issue, links) });
+  // The Forge context carries the site (cloud id); ticketReview stores it with any
+  // annotation it syncs to the server.
+  const review = await ticketReview({ text: ticketText(issue, links) }, context);
   return review.error ? review : { issueKey: key, ...review };
 });
 

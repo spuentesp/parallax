@@ -23,6 +23,8 @@ export const AnnotationEntry = z.object({
   annotations: z.record(z.string(), z.string()),
   // URL de la página de Confluence de donde se leyó, cuando se conoce.
   sourceUrl: z.string().url().optional(),
+  // El site / cloud id de Atlassian donde corre la app Jira/Confluence que leyó la página.
+  sourceSite: z.string().min(1).max(200).optional(),
   // Cuándo se leyó la página (ms epoch). Ausente = ahora.
   readAt: z.number().int().optional(),
 });
@@ -37,6 +39,7 @@ export type StoredAnnotation = {
   service: string;
   annotations: Record<string, string>;
   sourceUrl: string | null;
+  sourceSite: string | null;
   readAt: number;
   updatedAt: number;
 };
@@ -46,6 +49,7 @@ function parseRow(row: typeof schema.serviceAnnotation.$inferSelect): StoredAnno
     service: row.service,
     annotations: JSON.parse(row.annotationsJson) as Record<string, string>,
     sourceUrl: row.sourceUrl,
+    sourceSite: row.sourceSite,
     readAt: row.readAt,
     updatedAt: row.updatedAt,
   };
@@ -69,7 +73,9 @@ export function upsertServiceAnnotations(
     const stored: string[] = [];
     const skipped: string[] = [];
     for (const entry of entries) {
-      const readAt = entry.readAt ?? now;
+      // A client-supplied readAt is never trusted into the future: clamp it to the
+      // server's now, so a bogus timestamp cannot block a later real read.
+      const readAt = Math.min(entry.readAt ?? now, now);
       const where = and(
         eq(schema.serviceAnnotation.orgId, orgId),
         eq(schema.serviceAnnotation.service, entry.service),
@@ -82,6 +88,7 @@ export function upsertServiceAnnotations(
       const row = {
         annotationsJson: JSON.stringify(entry.annotations),
         sourceUrl: entry.sourceUrl ?? null,
+        sourceSite: entry.sourceSite ?? null,
         readAt,
         updatedAt: now,
       };

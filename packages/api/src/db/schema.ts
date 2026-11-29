@@ -205,6 +205,8 @@ export const serviceAnnotation = sqliteTable(
     service: text('service').notNull(),
     annotationsJson: text('annotations_json').notNull(),
     sourceUrl: text('source_url'),
+    // The Atlassian site / cloud id the Jira/Confluence app runs on when it read the page.
+    sourceSite: text('source_site'),
     readAt: integer('read_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
   },

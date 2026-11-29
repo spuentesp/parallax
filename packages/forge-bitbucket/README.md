@@ -33,8 +33,9 @@ each service's Confluence page itself. Instead:
    (Forge variable `PARALLAX_ANNOTATE_TOKEN` on `packages/forge`; the read-only `PARALLAX_TOKEN` is
    never widened). Best effort: if the variable is unset or the POST fails, the Jira panel behaves
    exactly as before.
-2. The server stores them per organization with the Confluence page URL and the read time, and only
-   overwrites a stored row with a strictly newer read. It never invents an owner.
+2. The server stores them per organization with the Confluence page URL, the Atlassian site / cloud
+   id the app runs on, and the read time (a client-supplied read time is clamped to the server's
+   now), and only overwrites a stored row with a strictly newer read. It never invents an owner.
 3. This app reads them back while building the comment: `GET /api/annotations?services=...` with its
    usual read-only `PARALLAX_TOKEN`, and `reviewCommits` merges them into the prediction. The comment
    then has a **Talk to** section naming each owner, e.g.
@@ -46,6 +47,11 @@ each service's Confluence page itself. Instead:
 - A Bitbucket install has no Jira or Confluence context: the prediction comes from the pull request's
   own text, and owners are only shown when the Jira/Confluence app has synced them to the server
   (it needs `PARALLAX_ANNOTATE_TOKEN` configured). Until then the comment has no "Talk to" section.
+- All Forge installs share one server org (`demo`), so annotations read from any judge's Confluence
+  can reach this comment. Each annotation stores the Atlassian site / cloud id the Jira/Confluence
+  app runs on (from the Forge context) plus the Confluence page URL. The **Talk to** section shows an
+  owner only when its source page URL is on the same site as the configured `JIRA_BASE_URL` (same
+  host); owners from any other site, or without a stored page URL, are omitted.
 - Forge apps install into shared Bitbucket workspaces, not personal ones.
 
 ## Develop

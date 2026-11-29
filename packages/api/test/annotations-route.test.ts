@@ -42,10 +42,17 @@ describe('annotation routes', () => {
   const ann = { authorization: 'Bearer ann' };
   const other = { authorization: 'Bearer other' };
 
-  const entry = (service: string, owner: string, readAt?: number, sourceUrl?: string) => ({
+  const entry = (
+    service: string,
+    owner: string,
+    readAt?: number,
+    sourceUrl?: string,
+    sourceSite?: string,
+  ) => ({
     service,
     annotations: { owner, criticality: 'High' },
     ...(sourceUrl ? { sourceUrl } : {}),
+    ...(sourceSite ? { sourceSite } : {}),
     ...(readAt === undefined ? {} : { readAt }),
   });
 
@@ -89,6 +96,7 @@ describe('annotation routes', () => {
             'Platform team',
             1000,
             'https://demo.atlassian.net/wiki/spaces/DOCS/pages/100/nemoclaw',
+            'demo-cloud-id',
           ),
           entry('openshell-sdk', 'SDK team', 1000),
         ],
@@ -104,6 +112,7 @@ describe('annotation routes', () => {
         service: string;
         annotations: Record<string, string>;
         sourceUrl: string | null;
+        sourceSite: string | null;
         readAt: number;
       }>;
     };
@@ -113,7 +122,53 @@ describe('annotation routes', () => {
     expect(nemoclaw?.sourceUrl).toBe(
       'https://demo.atlassian.net/wiki/spaces/DOCS/pages/100/nemoclaw',
     );
+    expect(nemoclaw?.sourceSite).toBe('demo-cloud-id');
     expect(nemoclaw?.readAt).toBe(1000);
+    expect(annotations.find((a) => a.service === 'openshell-sdk')?.sourceSite).toBeNull();
+  });
+
+  it('clamps a far-future client readAt to the server now, so it cannot block a later real read', async () => {
+    const farFuture = Date.now() + 100 * 365 * 24 * 3600 * 1000;
+    const first = await app.inject({
+      method: 'POST',
+      url: '/api/annotations',
+      headers: ann,
+      payload: { annotations: [entry('nemoclaw', 'Future owner', farFuture)] },
+    });
+    expect(first.statusCode).toBe(200);
+    expect(first.json()).toEqual({ stored: ['nemoclaw'], skipped: [] });
+
+    // Lo almacenado queda en el presente del servidor, no en el futuro que envió el cliente.
+    const get1 = await app.inject({
+      method: 'GET',
+      url: '/api/annotations?services=nemoclaw',
+      headers: ro,
+    });
+    const stored1 = (get1.json() as { annotations: Array<{ readAt: number }> }).annotations[0];
+    expect(stored1?.readAt).toBeLessThanOrEqual(Date.now());
+    expect(stored1?.readAt).toBeLessThan(farFuture);
+
+    // Una lectura real posterior (readAt = ahora del servidor) sí sobrescribe: el
+    // readAt futuro no puede bloquearla.
+    await new Promise((r) => setTimeout(r, 5));
+    const second = await app.inject({
+      method: 'POST',
+      url: '/api/annotations',
+      headers: ann,
+      payload: { annotations: [entry('nemoclaw', 'Real owner')] },
+    });
+    expect(second.json()).toEqual({ stored: ['nemoclaw'], skipped: [] });
+
+    const get2 = await app.inject({
+      method: 'GET',
+      url: '/api/annotations?services=nemoclaw',
+      headers: ro,
+    });
+    const stored2 = (
+      get2.json() as { annotations: Array<{ annotations: { owner: string }; readAt: number }> }
+    ).annotations[0];
+    expect(stored2?.annotations.owner).toBe('Real owner');
+    expect(stored2?.readAt).toBeLessThanOrEqual(Date.now());
   });
 
   it('only overwrites with a newer read: an older readAt is skipped, a newer one wins', async () => {
