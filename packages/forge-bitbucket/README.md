@@ -21,6 +21,19 @@ a GitHub repository has the same SHAs, so it finds the analysis made for the Git
 Commits that were never analysed get a comment that says so; analysis on request stays off on the
 demo server.
 
+## Pull request action and merge check
+
+The pull request **•••** menu includes **Refresh Parallax review**, which fetches the current pull
+request, reruns the commit review immediately, and creates or updates the same Parallax comment.
+The **Parallax: no proven breaking change** merge check fails only when the stored analysis contains
+a `Verified` `Breaking` finding with at least one proven consumer. Missing analysis passes with an
+explicit message, so an unindexed pull request is never blocked for lack of data.
+
+The manifest already has the required `read:pullrequest:bitbucket` scope. These modules add no new
+scopes. Forge custom merge checks must be enabled by a workspace admin and configured for a
+repository. Recommended checks can run on all plans; requiring a check to block merges requires
+Bitbucket Cloud Premium.
+
 ## Limits
 
 - A Bitbucket install has no Jira or Confluence context: the prediction comes from the pull request's
@@ -36,3 +49,5 @@ forge install -p bitbucket -s bitbucket.org/<workspace> -e production
 forge variables set --encrypt -e production PARALLAX_TOKEN   # read-only token, value on stdin
 forge variables set -e production JIRA_BASE_URL https://<site>.atlassian.net
 ```
+
+Before deployment, build the action UI with `pnpm --filter @parallax/forge-bitbucket run build:refresh`.
