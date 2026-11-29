@@ -5,12 +5,16 @@
   "type": "module",
   "description": "Parallax for Bitbucket: a Forge app that comments a pull request's blast radius",
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:refresh": "vite build --config vite.config.js"
   },
   "dependencies": {
-    "@forge/api": "^7.0.0"
+    "@forge/api": "^7.0.0",
+    "@forge/bridge": "^7.4.0",
+    "@forge/resolver": "^2.0.2"
   },
   "devDependencies": {
-    "vitest": "5.0.4"
+    "vitest": "5.0.4",
+    "vite": "8.3.4"
   }
 }
