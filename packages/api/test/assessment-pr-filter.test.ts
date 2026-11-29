@@ -123,4 +123,49 @@ describe('listing assessments by pull request', () => {
       expect(r.statusCode, bad).toBe(400);
     }
   });
+
+  describe('by commits (a Bitbucket mirror knows the commits, not the GitHub PR number)', () => {
+    it('matches a repository and head commit, the repository without regard to case', async () => {
+      const id4 = await assess(4);
+      await assess(5);
+      const rows = (await list(`?repo=SHOP&head=${sha(4, 'b')}`)).json().assessments as Array<{
+        id: string;
+      }>;
+      expect(rows.map((a) => a.id)).toEqual([id4]);
+    });
+
+    it('accepts abbreviated hashes as prefixes, and narrows by base when given', async () => {
+      const id4 = await assess(4);
+      const id5 = await assess(5);
+      // Bitbucket sends 12-character hashes: both heads share this prefix.
+      const short = sha(4, 'b').slice(0, 12);
+      const both = (await list(`?repo=shop&head=${short}`)).json().assessments as Array<{
+        id: string;
+      }>;
+      expect(both.map((a) => a.id).sort()).toEqual([id4, id5].sort());
+      const one = (await list(`?repo=shop&head=${short}&base=${sha(5, 'a')}`)).json()
+        .assessments as Array<{ id: string }>;
+      expect(one.map((a) => a.id)).toEqual([id5]);
+    });
+
+    it('returns nothing for commits that were never assessed', async () => {
+      await assess(4);
+      const r = await list(`?repo=shop&head=${'c'.repeat(40)}`);
+      expect(r.statusCode).toBe(200);
+      expect(r.json().assessments).toEqual([]);
+    });
+
+    it('refuses a partial or malformed commit filter instead of returning everything', async () => {
+      await assess(4);
+      for (const bad of [
+        '?repo=shop',
+        `?head=${sha(4, 'b')}`,
+        '?repo=shop&head=xyz',
+        '?repo=shop&head=abc12',
+      ]) {
+        const r = await list(bad);
+        expect(r.statusCode, bad).toBe(400);
+      }
+    });
+  });
 });

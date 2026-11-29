@@ -342,6 +342,71 @@ export async function ticketReview(payload) {
   });
 }
 
+// Find the newest finished assessment of one repository's commits. Used by hosts that only know
+// commits, such as a Bitbucket mirror (same SHAs as GitHub, no GitHub PR number). Hashes may be
+// abbreviated; the server matches them as prefixes.
+export async function findAssessmentByCommits({ repo, head, base }) {
+  const query = { repo, head, ...(base ? { base } : {}) };
+  const list = await parallax('/api/assessments', query);
+  if (list.error) return { error: list.error };
+  const rows = [...(list.assessments || [])].sort(
+    (a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0),
+  );
+  const done = rows.find((a) => FINAL_STATUSES.has(a.status));
+  if (done) {
+    const full = await parallax(`/api/assessments/${done.id}`);
+    return full.error ? { error: full.error } : { assessment: full.assessment };
+  }
+  const other = rows[0];
+  if (!other) return {};
+  return other.status === 'FAILED' ? { failed: true } : { running: other.status };
+}
+
+// A pull request reviewed by its commits: the prediction from its text (title and description),
+// the stored analysis of those commits, and how the two differ. Same composition as ticketReview.
+export async function reviewCommits({ text, repo, head, base, workspaceId }) {
+  const expected = await buildExpected(String(text ?? '').slice(0, MAX_TEXT_CHARS), workspaceId);
+  if (expected.error) return expected;
+  const found = await findAssessmentByCommits({ repo, head, base });
+  let pullRequest;
+  if (found.error) {
+    pullRequest = { note: found.error };
+  } else if (found.assessment) {
+    const summary = summarizeAssessment(found.assessment);
+    const drift = computeDrift(expected, summary);
+    pullRequest = {
+      assessment: summary,
+      drift,
+      nextSteps: nextSteps({ expected, drift, summary }),
+    };
+  } else if (found.running) {
+    pullRequest = { note: `Analysis is ${found.running.toLowerCase()}; check back shortly.` };
+  } else {
+    pullRequest = {
+      note: found.failed
+        ? 'The last analysis of these commits failed.'
+        : 'These commits have not been analysed by Parallax yet.',
+    };
+  }
+  return compact({
+    expected: {
+      summary: expected.summary,
+      unmatchedTerms: expected.unmatchedTerms,
+      targets: expected.targets.slice(0, MAX_TARGETS_IN_REVIEW).map((t) => ({
+        node: { nodeId: t.node.nodeId, label: t.node.label, kind: t.node.kind },
+        consumersTotal: t.consumersTotal,
+        consumers: t.consumers.slice(0, MAX_CONSUMERS_IN_REVIEW).map((c) => ({
+          service: c.service,
+          provenance: c.provenance,
+          usages: c.usages,
+        })),
+      })),
+    },
+    nextSteps: pullRequest.nextSteps ? undefined : nextSteps({ expected }),
+    pullRequest,
+  });
+}
+
 // Publish (create or update) a machine-generated Confluence page for one service.
 export async function publishServiceDoc(payload) {
   const impact = await loadNodeImpact(payload.workspaceId, payload.nodeId);

@@ -244,9 +244,42 @@ export function parsePrFilter(text: string): PrFilter | null {
   return m ? { owner: m[1] as string, repo: m[2] as string, number: Number(m[3]) } : null;
 }
 
+/**
+ * Assessments of one repository's commits, for hosts that only know commits (a Bitbucket mirror of
+ * a GitHub repository has the same SHAs but no GitHub PR number). `repo` matches the manifest's
+ * repository name without regard to case; `head` and `base` match by prefix, because some hosts
+ * send abbreviated hashes (Bitbucket sends 12 characters).
+ */
+export interface CommitFilter {
+  repo: string;
+  head: string;
+  base?: string;
+}
+
+const HASH_PREFIX = /^[0-9a-f]{7,40}$/;
+
+export function parseCommitFilter(q: {
+  repo?: string | undefined;
+  head?: string | undefined;
+  base?: string | undefined;
+}): CommitFilter | null {
+  const head = q.head?.trim().toLowerCase();
+  const base = q.base?.trim().toLowerCase();
+  const repo = q.repo?.trim();
+  if (!repo || !head || !HASH_PREFIX.test(head)) return null;
+  if (base !== undefined && base !== '' && !HASH_PREFIX.test(base)) return null;
+  return { repo, head, ...(base ? { base } : {}) };
+}
+
+function commitOf(repos: Record<string, string> | undefined, repo: string): string | null {
+  if (!repos) return null;
+  const key = Object.keys(repos).find((k) => k.toLowerCase() === repo.toLowerCase());
+  return key ? (repos[key] ?? null) : null;
+}
+
 export async function listAssessments(
   db: Db,
-  opts: { orgId?: string; pr?: PrFilter } = {},
+  opts: { orgId?: string; pr?: PrFilter; commits?: CommitFilter } = {},
 ): Promise<
   Array<{
     id: string;
@@ -274,9 +307,21 @@ export async function listAssessments(
     const coverage = parseJson(r.coverageJson) as { complete?: boolean; summary?: string } | null;
     const manifest = parseJson(r.manifestJson) as {
       pr?: { owner?: string; repo?: string; number?: number };
+      base?: { repos?: Record<string, string> };
+      head?: { repos?: Record<string, string> };
     } | null;
     const pr = manifest?.pr;
+    const want = opts.commits;
+    const headSha = want ? commitOf(manifest?.head?.repos, want.repo) : null;
+    const baseSha = want ? commitOf(manifest?.base?.repos, want.repo) : null;
+    const commitsMatch =
+      !want ||
+      (headSha !== null &&
+        headSha.toLowerCase().startsWith(want.head) &&
+        (want.base === undefined ||
+          (baseSha !== null && baseSha.toLowerCase().startsWith(want.base))));
     return {
+      commitsMatch,
       id: r.id,
       orgId: r.orgId,
       pr:
@@ -292,9 +337,10 @@ export async function listAssessments(
       completedAt: r.completedAt,
     };
   });
+  const byCommits = light.filter((a) => a.commitsMatch).map(({ commitsMatch: _, ...a }) => a);
   const want = opts.pr;
-  if (!want) return light;
-  return light.filter(
+  if (!want) return byCommits;
+  return byCommits.filter(
     (a) =>
       a.pr !== null &&
       a.pr.number === want.number &&

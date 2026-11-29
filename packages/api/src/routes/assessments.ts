@@ -10,6 +10,7 @@ import {
   IdempotencyConflictError,
   listAssessments,
   NotFoundError,
+  parseCommitFilter,
   parsePrFilter,
 } from '../services/assessments.js';
 
@@ -69,12 +70,36 @@ export const assessmentRoutes: FastifyPluginAsync = async (app) => {
       config: { scopes: ['read'] },
       schema: {
         querystring: z
-          .object({ orgId: z.string().min(1).optional(), pr: z.string().min(1).optional() })
+          .object({
+            orgId: z.string().min(1).optional(),
+            pr: z.string().min(1).optional(),
+            // ?repo=OpenShell&head=<sha>[&base=<sha>]: the reports of those commits (prefixes allowed).
+            repo: z.string().min(1).optional(),
+            head: z.string().min(1).optional(),
+            base: z.string().min(1).optional(),
+          })
           .loose(),
       },
     },
     async (req, reply) => {
-      const { orgId, pr } = req.query as { orgId?: string; pr?: string };
+      const { orgId, pr, repo, head, base } = req.query as {
+        orgId?: string;
+        pr?: string;
+        repo?: string;
+        head?: string;
+        base?: string;
+      };
+      const wantsCommits = repo !== undefined || head !== undefined || base !== undefined;
+      const commitFilter = wantsCommits ? parseCommitFilter({ repo, head, base }) : undefined;
+      if (wantsCommits && !commitFilter) {
+        return reply.code(400).send({
+          type: 'about:blank',
+          title: 'Bad Request',
+          status: 400,
+          detail:
+            'repo and head are required together; head and base are hex commit hashes (7 to 40 characters)',
+        });
+      }
       // ?pr=owner/repo#123 devuelve sólo los informes de ese PR (filas ligeras, sin el motor).
       const prFilter = pr === undefined ? undefined : parsePrFilter(pr);
       if (pr !== undefined && !prFilter) {
@@ -89,6 +114,7 @@ export const assessmentRoutes: FastifyPluginAsync = async (app) => {
         assessments: await listAssessments(app.db, {
           ...(orgId ? { orgId } : {}),
           ...(prFilter ? { pr: prFilter } : {}),
+          ...(commitFilter ? { commits: commitFilter } : {}),
         }),
       };
     },
@@ -139,6 +165,30 @@ export const assessmentRoutes: FastifyPluginAsync = async (app) => {
   // Preview del comentario que se publicaría. DRY RUN: se genera localmente y
   // NUNCA se envía a GitHub. Conserva el SHA evaluado y los límites de
   // cobertura (§2), que es lo que hace revisable el informe antes de decidir.
+  // Explains a finished assessment again (new explanation revision; the report and status are
+  // untouched). Write scope: it calls the model and the engine's snapshot views.
+  app.post(
+    '/api/assessments/:id/reexplain',
+    {
+      config: { scopes: ['write'] },
+      schema: { params: z.object({ id: z.string().min(1) }) },
+    },
+    async (req, reply) => {
+      const { id } = req.params as { id: string };
+      const result = await app.assessmentWorker.reexplain(id);
+      if (result.ok)
+        return { revision: result.revision, status: result.status, model: result.model };
+      const code =
+        result.reason === 'not_found' ? 404 : result.reason === 'not_finished' ? 409 : 502;
+      return reply.code(code).send({
+        type: 'about:blank',
+        title: code === 404 ? 'Not Found' : code === 409 ? 'Conflict' : 'Bad Gateway',
+        status: code,
+        detail: result.detail,
+      });
+    },
+  );
+
   app.get(
     '/api/assessments/:id/comment-preview',
     {

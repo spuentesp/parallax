@@ -10,7 +10,7 @@ vi.mock('@forge/api', () => ({
   fetch: (...args) => fetchMock(...args),
 }));
 
-const { findPrAssessment } = await import('../src/index.js');
+const { findPrAssessment, findAssessmentByCommits } = await import('../src/index.js');
 
 const ref = { owner: 'NVIDIA', repo: 'OpenShell', number: 5052 };
 const ok = (body) => ({ ok: true, status: 200, json: async () => body });
@@ -99,5 +99,54 @@ describe('findPrAssessment against an older server that ignores the filter', () 
   it('reports an error from the server instead of pretending nothing was found', async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 503, json: async () => ({}) });
     expect((await findPrAssessment(ref)).error).toMatch(/HTTP 503/);
+  });
+});
+
+describe('findAssessmentByCommits (a Bitbucket mirror: same commits, no GitHub PR number)', () => {
+  function commitServer(rows) {
+    const opened = [];
+    fetchMock.mockImplementation(async (url) => {
+      const u = new URL(url);
+      if (u.pathname === '/api/assessments') return ok({ assessments: rows });
+      const id = u.pathname.split('/').pop();
+      opened.push(id);
+      return ok({ assessment: { id, status: 'READY' } });
+    });
+    return opened;
+  }
+
+  it('asks the server for those commits and opens the newest finished report', async () => {
+    const opened = commitServer([
+      { id: 'old', status: 'READY', createdAt: 1 },
+      { id: 'new', status: 'PARTIAL', createdAt: 5 },
+      { id: 'run', status: 'ANALYZING', createdAt: 9 },
+    ]);
+    const found = await findAssessmentByCommits({
+      repo: 'openshell',
+      head: 'a5ec25f9ab7f',
+      base: 'd4e32263eb45',
+    });
+    expect(found.assessment.id).toBe('new');
+    expect(opened).toEqual(['new']);
+    const q = new URL(String(fetchMock.mock.calls[0][0])).searchParams;
+    expect([q.get('repo'), q.get('head'), q.get('base')]).toEqual([
+      'openshell',
+      'a5ec25f9ab7f',
+      'd4e32263eb45',
+    ]);
+  });
+
+  it('says nothing was analysed, without opening anything, when no report matches', async () => {
+    const opened = commitServer([]);
+    expect(await findAssessmentByCommits({ repo: 'openshell', head: 'abcdef1234567' })).toEqual({});
+    expect(opened).toEqual([]);
+    expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.has('base')).toBe(false);
+  });
+
+  it('reports a running analysis instead of inventing one', async () => {
+    commitServer([{ id: 'run', status: 'SNAPSHOTTING', createdAt: 1 }]);
+    expect(await findAssessmentByCommits({ repo: 'openshell', head: 'abcdef1234567' })).toEqual({
+      running: 'SNAPSHOTTING',
+    });
   });
 });
