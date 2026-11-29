@@ -69,6 +69,16 @@ const review = {
       'Coordinate before merging: ListSandboxTemplates was removed and the engine proved 1 consumer in OpenShell uses it.',
     ],
   },
+  // Owners the Jira/Confluence app stored on the server (read from the Confluence pages).
+  contacts: [
+    {
+      service: 'nemoclaw',
+      owner: 'Platform team',
+      criticality: 'High',
+      sourceUrl:
+        'https://demo.atlassian.net/wiki/spaces/DOCS/pages/100/Service_architecture:_nemoclaw',
+    },
+  ],
 };
 const pr = {
   repo: 'openshell',
@@ -79,7 +89,8 @@ const pr = {
 };
 
 describe('formatComment', () => {
-  const text = formatComment(review, pr, { jiraBase: 'https://site.atlassian.net/' });
+  // JIRA_BASE_URL of the same site the owner's Confluence page lives on.
+  const text = formatComment(review, pr, { jiraBase: 'https://demo.atlassian.net/' });
 
   it('leads with the engine headline and lists what the pull request changed', () => {
     expect(text.startsWith(HEADER)).toBe(true);
@@ -111,8 +122,70 @@ describe('formatComment', () => {
     );
   });
 
+  it('names who to talk to, with where the owner came from', () => {
+    expect(text).toContain('**Talk to**');
+    expect(text).toContain(
+      "- **Platform team** (owns nemoclaw, high criticality) — owner written on [the service's Confluence page](https://demo.atlassian.net/wiki/spaces/DOCS/pages/100/Service_architecture:_nemoclaw).",
+    );
+  });
+
+  it('omits the owner when its source page is on another site than JIRA_BASE_URL', () => {
+    // All Forge installs share one server org, so an annotation from another judge's
+    // Confluence can be stored; it must not be shown here.
+    const t = formatComment(review, pr, { jiraBase: 'https://other.atlassian.net' });
+    expect(t).not.toContain('**Talk to**');
+    expect(t).not.toContain('Platform team');
+  });
+
+  it('omits the owner when JIRA_BASE_URL is not configured (site cannot be verified)', () => {
+    const t = formatComment(review, pr, { jiraBase: undefined });
+    expect(t).not.toContain('**Talk to**');
+    expect(t).not.toContain('Platform team');
+  });
+
+  it('omits the owner when no source page URL was stored (site cannot be verified)', () => {
+    const t = formatComment(
+      {
+        ...review,
+        contacts: [{ service: 'sdk', owner: 'SDK team', criticality: null, sourceUrl: null }],
+      },
+      pr,
+      { jiraBase: 'https://demo.atlassian.net' },
+    );
+    expect(t).not.toContain('**Talk to**');
+    expect(t).not.toContain('SDK team');
+  });
+
+  it('shows the owner when the source page URL is on the same site, different path or case', () => {
+    const t = formatComment(
+      {
+        ...review,
+        contacts: [
+          {
+            service: 'nemoclaw',
+            owner: 'Platform team',
+            criticality: 'High',
+            sourceUrl:
+              'https://DEMO.atlassian.net/wiki/spaces/DOCS/pages/100/Service_architecture:_nemoclaw',
+          },
+        ],
+      },
+      pr,
+      { jiraBase: 'https://demo.atlassian.net' },
+    );
+    expect(t).toContain('**Talk to**');
+    expect(t).toContain('**Platform team** (owns nemoclaw, high criticality)');
+  });
+
+  it('has no Talk to section when nobody stored an owner', () => {
+    const t = formatComment({ ...review, contacts: [] }, pr, {
+      jiraBase: 'https://demo.atlassian.net',
+    });
+    expect(t).not.toContain('**Talk to**');
+  });
+
   it('links the Jira ticket from the branch and says where the prediction comes from', () => {
-    expect(text).toContain('[OSP-10](https://site.atlassian.net/browse/OSP-10)');
+    expect(text).toContain('[OSP-10](https://demo.atlassian.net/browse/OSP-10)');
     expect(text).toContain(FOOTER_MARK);
     expect(text).toContain('title and description');
   });

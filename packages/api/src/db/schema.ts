@@ -192,6 +192,27 @@ export const turn = sqliteTable(
   }),
 );
 
+// Human-written notes for a service, read from its Confluence page by the
+// Jira/Confluence Forge app and stored here so hosts without Confluence context
+// (the Bitbucket app) can still name who to talk to. `readAt` is when the page
+// was read; a row is only overwritten by a strictly newer read.
+export const serviceAnnotation = sqliteTable(
+  'service_annotation',
+  {
+    orgId: text('org_id')
+      .notNull()
+      .references(() => workspace.id),
+    service: text('service').notNull(),
+    annotationsJson: text('annotations_json').notNull(),
+    sourceUrl: text('source_url'),
+    // The Atlassian site / cloud id the Jira/Confluence app runs on when it read the page.
+    sourceSite: text('source_site'),
+    readAt: integer('read_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.orgId, t.service] }) }),
+);
+
 export const looseEndAssessment = sqliteTable(
   'loose_end_assessment',
   {

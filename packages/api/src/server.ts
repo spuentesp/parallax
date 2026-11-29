@@ -12,6 +12,7 @@ import dbPlugin from './plugins/db.js';
 import errorHandler from './plugins/error-handler.js';
 import lainAdapterPlugin from './plugins/lain-adapter.js';
 import orgGraphPlugin from './plugins/org-graph.js';
+import { annotationRoutes } from './routes/annotations.js';
 import { assessmentRoutes } from './routes/assessments.js';
 import { bindingCheckRoutes } from './routes/binding-check.js';
 import { ciRoutes } from './routes/ci.js';
@@ -66,6 +67,7 @@ export async function buildApp(config: AppConfig): Promise<FastifyInstance> {
   await app.register(healthRoutes);
   await app.register(orgsRoutes);
   await app.register(assessmentRoutes);
+  await app.register(annotationRoutes);
   await app.register(prRequestRoutes);
   await app.register(proposalRoutes);
   await app.register(publicationRoutes);

@@ -3,7 +3,9 @@ import { z } from 'zod';
 const AuthToken = z.object({
   token: z.string().min(1),
   orgId: z.string().min(1),
-  scopes: z.array(z.enum(['read', 'write', 'publish', 'request'])).min(1),
+  // `annotate` is a narrow write scope: it only unlocks POST /api/annotations
+  // (service annotations read from Confluence by the Jira/Confluence app).
+  scopes: z.array(z.enum(['read', 'write', 'publish', 'request', 'annotate'])).min(1),
 });
 
 const AppConfigSchema = z.object({

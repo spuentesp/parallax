@@ -8,6 +8,7 @@ const MAX_FINDINGS = 6;
 const MAX_UNCOMPARED = 5;
 const MAX_TARGETS = 4;
 const MAX_CONSUMERS = 5;
+const MAX_CONTACTS = 3;
 
 const JIRA_KEY = /\b([A-Z][A-Z0-9]+-\d+)\b/;
 
@@ -99,10 +100,45 @@ function predictedSection(expected) {
   return lines;
 }
 
+// True when `url` is on the same site as `base` (same host). Any parse failure
+// counts as "not the same site": we only show an owner when we can verify it.
+function sameSiteHost(url, base) {
+  try {
+    return new URL(url).host === new URL(base).host;
+  } catch {
+    return false;
+  }
+}
+
+// Who to talk to: the owners stored on the server (written by people on each
+// service's Confluence page; the Jira/Confluence app synced them). Each line says
+// where the owner came from. Never invented: a service without a stored owner
+// does not appear here.
+//
+// All Forge installs share one server org, so annotations from any judge's
+// Confluence can reach this comment. An owner is only shown when its source page
+// URL is on the same site as the configured JIRA_BASE_URL (same host); otherwise
+// it is omitted.
+function talkToSection(contacts, jiraBase) {
+  const list = (contacts ?? [])
+    .filter((c) => c.owner && c.sourceUrl && jiraBase && sameSiteHost(c.sourceUrl, jiraBase))
+    .slice(0, MAX_CONTACTS);
+  if (list.length === 0) return [];
+  const lines = ['**Talk to**', ''];
+  for (const c of list) {
+    const crit = c.criticality ? `, ${String(c.criticality).toLowerCase()} criticality` : '';
+    lines.push(
+      `- **${c.owner}** (owns ${c.service}${crit}) — owner written on [the service's Confluence page](${c.sourceUrl}).`,
+    );
+  }
+  return lines;
+}
+
 /**
- * @param review    what reviewCommits returned ({ expected, pullRequest, nextSteps } or { error })
+ * @param review    what reviewCommits returned ({ expected, contacts, pullRequest, nextSteps } or { error })
  * @param pr        { repo, base, head, branch, title }
- * @param jiraBase  e.g. https://example.atlassian.net (optional: the key is linked only when set)
+ * @param jiraBase  e.g. https://example.atlassian.net (optional: the ticket key is linked when set,
+ *                  and owners are shown only when their source page URL is on this same site)
  */
 export function formatComment(review, pr, { jiraBase } = {}) {
   const key = jiraKeyOf(pr);
@@ -127,6 +163,8 @@ export function formatComment(review, pr, { jiraBase } = {}) {
       out.push(`**${p.note ?? 'These commits have not been analysed by Parallax yet.'}**`);
     }
     out.push('', ...predictedSection(review.expected));
+    const contacts = talkToSection(review.contacts, jiraBase);
+    if (contacts.length > 0) out.push('', ...contacts);
     const steps = p.nextSteps ?? review.nextSteps ?? [];
     if (steps.length > 0) {
       out.push('', '**What to do next**', '', ...steps.map((s, i) => `${i + 1}. ${s}`));
