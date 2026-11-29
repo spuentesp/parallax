@@ -7,6 +7,8 @@ A Forge app for Bitbucket Cloud. When a pull request is created or updated, it p
   with the engine's proof, methods that could not be compared, code impact, coverage).
 - **What the description predicts**: the services and endpoints its title and description name, and
   who depends on them, with each dependency's proof level.
+- **Talk to**: the owners written on the affected services' Confluence pages, with the source of
+  each owner (see below).
 - How the two differ, and what to do next. The Jira key in the branch or title is linked.
 
 It is a separate app from the Jira/Confluence one (`packages/forge`) because Forge apps that span
@@ -21,10 +23,29 @@ a GitHub repository has the same SHAs, so it finds the analysis made for the Git
 Commits that were never analysed get a comment that says so; analysis on request stays off on the
 demo server.
 
+## Where the owners come from
+
+A Bitbucket workspace has no Confluence context, so this app cannot read the "Human notes" table on
+each service's Confluence page itself. Instead:
+
+1. The Jira/Confluence app reads those annotations (as the calling user) and sends them to the
+   Parallax server: `POST /api/annotations` with a dedicated token whose only scope is `annotate`
+   (Forge variable `PARALLAX_ANNOTATE_TOKEN` on `packages/forge`; the read-only `PARALLAX_TOKEN` is
+   never widened). Best effort: if the variable is unset or the POST fails, the Jira panel behaves
+   exactly as before.
+2. The server stores them per organization with the Confluence page URL and the read time, and only
+   overwrites a stored row with a strictly newer read. It never invents an owner.
+3. This app reads them back while building the comment: `GET /api/annotations?services=...` with its
+   usual read-only `PARALLAX_TOKEN`, and `reviewCommits` merges them into the prediction. The comment
+   then has a **Talk to** section naming each owner, e.g.
+   `- **Platform team** (owns nemoclaw, high criticality) — owner written on the service's Confluence page.`
+   (linked to the page when the URL is known).
+
 ## Limits
 
 - A Bitbucket install has no Jira or Confluence context: the prediction comes from the pull request's
-  own text, and owners written on Confluence pages are not shown here (the Jira panel shows them).
+  own text, and owners are only shown when the Jira/Confluence app has synced them to the server
+  (it needs `PARALLAX_ANNOTATE_TOKEN` configured). Until then the comment has no "Talk to" section.
 - Forge apps install into shared Bitbucket workspaces, not personal ones.
 
 ## Develop
@@ -36,3 +57,7 @@ forge install -p bitbucket -s bitbucket.org/<workspace> -e production
 forge variables set --encrypt -e production PARALLAX_TOKEN   # read-only token, value on stdin
 forge variables set -e production JIRA_BASE_URL https://<site>.atlassian.net
 ```
+
+To enable owner sync from Confluence, the Jira/Confluence app needs one more variable (see
+`packages/forge`): `forge variables set --encrypt -e production PARALLAX_ANNOTATE_TOKEN`, with a
+server token whose scopes are `["annotate"]` only.

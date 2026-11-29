@@ -77,6 +77,60 @@ export async function requestPrAnalysis(
   return response.ok || response.status === 202 ? body : { ...body, httpStatus: response.status };
 }
 
+// POST variant of `parallax`, for the one write this app performs. It uses a
+// SEPARATE token (PARALLAX_ANNOTATE_TOKEN) whose only scope is `annotate`: the
+// read-only PARALLAX_TOKEN is never widened. When the variable is unset the
+// sync is simply off and everything else behaves exactly as before.
+async function parallaxPost(path, body, token) {
+  if (!token) return { error: 'token not configured' };
+  const res = await fetch(`${BACKEND}${path}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    return { error: `Parallax API answered HTTP ${res.status}`, path };
+  }
+  return res.json();
+}
+
+// Build the POST /api/annotations entries from lookupAnnotations results.
+// `services[i]` is the service `found[i]` was looked up for. Only services whose
+// page really carried annotations are sent: an owner is never invented.
+export function annotationEntries(services, found, readAt = Date.now()) {
+  const entries = [];
+  services.forEach((service, i) => {
+    const hit = found[i];
+    if (!hit?.annotations) return;
+    entries.push({
+      service,
+      annotations: hit.annotations,
+      ...(hit.pageUrl ? { sourceUrl: hit.pageUrl } : {}),
+      readAt,
+    });
+  });
+  return entries;
+}
+
+// Best effort: send the annotations just read from Confluence to the Parallax
+// server, so hosts without Confluence context (the Bitbucket app) can show who
+// to talk to. Never throws; on failure the caller's answer is unchanged.
+export async function syncAnnotations(entries) {
+  if (!entries.length) return { stored: 0, skipped: [] };
+  const token = process.env.PARALLAX_ANNOTATE_TOKEN;
+  if (!token)
+    return { skipped: 'PARALLAX_ANNOTATE_TOKEN is not configured for this app environment.' };
+  try {
+    return await parallaxPost('/api/annotations', { annotations: entries }, token);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
 // Path segments come from agent input, so encode them.
 const ws = (id) => `/api/workspaces/${encodeURIComponent(id)}`;
 
@@ -174,16 +228,20 @@ async function loadNodeImpact(workspaceId, nodeId) {
 
 // Attach what people wrote on each consumer's Confluence page (owner, criticality, ...).
 // Best effort: if Confluence is not connected or the user has not consented yet, the
-// blast radius is still returned, just without annotations.
+// blast radius is still returned, just without annotations. Whatever IS read is also
+// sent to the Parallax server (syncAnnotations), so the Bitbucket app can show it too;
+// that sync is best effort as well and never fails the panel.
 async function withAnnotations(impact) {
   const targets = impact.consumers.slice(0, MAX_ANNOTATION_LOOKUPS);
   try {
+    const services = targets.map((c) => c.service);
     const found = await Promise.all(targets.map((c) => lookupAnnotations(cfAsUser, c.service)));
     targets.forEach((c, i) => {
       if (!found[i]) return;
       c.confluencePage = found[i].pageUrl;
       if (found[i].annotations) c.annotations = found[i].annotations;
     });
+    await syncAnnotations(annotationEntries(services, found));
     return impact;
   } catch {
     return {
@@ -208,14 +266,14 @@ const MAX_TARGETS_IN_REVIEW = 6;
 const MAX_CONSUMERS_IN_REVIEW = 6;
 
 // Attach Confluence annotations (owner, criticality) to every distinct consumer of every
-// target, with one lookup per service. Best effort, like withAnnotations.
+// target, with one lookup per service. Best effort, like withAnnotations. The annotations
+// that are read are also sent to the Parallax server (best effort, never fails the answer).
 async function annotateTargets(result) {
   const services = [...new Set(result.targets.flatMap((t) => t.consumers.map((c) => c.service)))];
   try {
-    const found = await Promise.all(
-      services.slice(0, MAX_ANNOTATION_LOOKUPS).map((s) => lookupAnnotations(cfAsUser, s)),
-    );
-    const bySvc = new Map(services.map((s, i) => [s, found[i]]));
+    const looked = services.slice(0, MAX_ANNOTATION_LOOKUPS);
+    const found = await Promise.all(looked.map((s) => lookupAnnotations(cfAsUser, s)));
+    const bySvc = new Map(looked.map((s, i) => [s, found[i]]));
     for (const t of result.targets) {
       for (const c of t.consumers) {
         const hit = bySvc.get(c.service);
@@ -224,6 +282,7 @@ async function annotateTargets(result) {
         if (hit.annotations) c.annotations = hit.annotations;
       }
     }
+    await syncAnnotations(annotationEntries(looked, found));
   } catch {
     result.annotationsUnavailable = 'Confluence annotations could not be read for this user.';
   }
@@ -384,11 +443,55 @@ export async function findAssessmentByCommits({ repo, head, base }) {
   return other.status === 'FAILED' ? { failed: true } : { running: other.status };
 }
 
+// Merge the annotations the Jira/Confluence app stored on the server into the
+// prediction's consumers. This is the path hosts without Confluence context
+// (the Bitbucket app) use to name who to talk to. Best effort: when the server
+// cannot be reached the review is returned without them. A live Confluence
+// read (when present) always wins over the stored copy.
+export async function mergeStoredAnnotations(expected) {
+  const services = [
+    ...new Set((expected.targets ?? []).flatMap((t) => (t.consumers ?? []).map((c) => c.service))),
+  ];
+  if (!services.length) return expected;
+  const data = await parallax('/api/annotations', { services: services.join(',') });
+  if (data.error) return expected;
+  const bySvc = new Map((data.annotations ?? []).map((a) => [a.service, a]));
+  for (const t of expected.targets ?? []) {
+    for (const c of t.consumers ?? []) {
+      const hit = bySvc.get(c.service);
+      if (!hit) continue;
+      if (!c.annotations && hit.annotations && Object.keys(hit.annotations).length > 0) {
+        c.annotations = hit.annotations;
+      }
+      if (!c.confluencePage && hit.sourceUrl) c.confluencePage = hit.sourceUrl;
+    }
+  }
+  return expected;
+}
+
+// contactsFor plus where each owner was read from (the service's Confluence page
+// URL, when the server stored it). Kept out of review.js so the Jira panel's
+// contacts stay exactly as they were.
+function contactsWithSource(expected) {
+  const source = new Map();
+  for (const t of expected.targets ?? []) {
+    for (const c of t.consumers ?? []) {
+      if (c.annotations?.owner && !source.has(c.service)) {
+        source.set(c.service, c.confluencePage ?? null);
+      }
+    }
+  }
+  return contactsFor(expected).map((c) => ({ ...c, sourceUrl: source.get(c.service) ?? null }));
+}
+
 // A pull request reviewed by its commits: the prediction from its text (title and description),
 // the stored analysis of those commits, and how the two differ. Same composition as ticketReview.
 export async function reviewCommits({ text, repo, head, base, workspaceId }) {
   const expected = await buildExpected(String(text ?? '').slice(0, MAX_TEXT_CHARS), workspaceId);
   if (expected.error) return expected;
+  // This app runs in Bitbucket, where there is no Confluence: take the owners the
+  // Jira/Confluence app stored on the server instead.
+  await mergeStoredAnnotations(expected);
   const found = await findAssessmentByCommits({ repo, head, base });
   let pullRequest;
   if (found.error) {
@@ -421,9 +524,13 @@ export async function reviewCommits({ text, repo, head, base, workspaceId }) {
           service: c.service,
           provenance: c.provenance,
           usages: c.usages,
+          annotations: c.annotations,
+          confluencePage: c.confluencePage,
         })),
       })),
     },
+    // Who to talk to, with where each owner was written down.
+    contacts: contactsWithSource(expected),
     nextSteps: pullRequest.nextSteps ? undefined : nextSteps({ expected }),
     pullRequest,
   });

@@ -69,6 +69,16 @@ const review = {
       'Coordinate before merging: ListSandboxTemplates was removed and the engine proved 1 consumer in OpenShell uses it.',
     ],
   },
+  // Owners the Jira/Confluence app stored on the server (read from the Confluence pages).
+  contacts: [
+    {
+      service: 'nemoclaw',
+      owner: 'Platform team',
+      criticality: 'High',
+      sourceUrl:
+        'https://demo.atlassian.net/wiki/spaces/DOCS/pages/100/Service_architecture:_nemoclaw',
+    },
+  ],
 };
 const pr = {
   repo: 'openshell',
@@ -109,6 +119,31 @@ describe('formatComment', () => {
     expect(text).toContain(
       'OpenShell (proven by code), nemoclaw (proven by code), openshell-sdk (inferred)',
     );
+  });
+
+  it('names who to talk to, with where the owner came from', () => {
+    expect(text).toContain('**Talk to**');
+    expect(text).toContain(
+      "- **Platform team** (owns nemoclaw, high criticality) — owner written on [the service's Confluence page](https://demo.atlassian.net/wiki/spaces/DOCS/pages/100/Service_architecture:_nemoclaw).",
+    );
+  });
+
+  it('says where an owner came from even without a page link', () => {
+    const t = formatComment(
+      {
+        ...review,
+        contacts: [{ service: 'sdk', owner: 'SDK team', criticality: null, sourceUrl: null }],
+      },
+      pr,
+    );
+    expect(t).toContain(
+      "- **SDK team** (owns sdk) — owner written on the service's Confluence page.",
+    );
+  });
+
+  it('has no Talk to section when nobody stored an owner', () => {
+    const t = formatComment({ ...review, contacts: [] }, pr);
+    expect(t).not.toContain('**Talk to**');
   });
 
   it('links the Jira ticket from the branch and says where the prediction comes from', () => {

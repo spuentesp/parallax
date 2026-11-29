@@ -253,9 +253,12 @@ A page that Parallax did not create is never overwritten, even if it has the sam
 - Confluence pages are written as the calling user, so Confluence's own space permissions apply.
 - External MCP exposure and `rovo:mcp` are Atlassian Preview features.
 - Neither Forge app is eligible for "Runs on Atlassian": both call an external server by design.
-- A Bitbucket install has no Jira or Confluence context, so its comment does not show the owners
-  written on Confluence pages (the Jira panel and the tools do). Its prediction comes from the pull
-  request's own title and description.
+- A Bitbucket install has no Jira or Confluence context, so its prediction comes from the pull
+  request's own title and description. The owners written on Confluence pages reach the Bitbucket
+  comment through the server instead: the Jira/Confluence app syncs them when it reads them
+  (`POST /api/annotations`, token scope `annotate`) and the Bitbucket app reads them back
+  (`GET /api/annotations`) to fill its "Talk to" section. Until the Jira/Confluence app has synced
+  a service, that service has no owner in the Bitbucket comment.
 
 Source: <https://github.com/spuentesp/parallax> (MIT) · Support: <https://github.com/spuentesp/parallax/issues> ·
 Privacy: <https://github.com/spuentesp/parallax/blob/main/docs/codegeist/privacy.md>
