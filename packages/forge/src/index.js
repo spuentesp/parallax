@@ -56,6 +56,27 @@ async function parallax(path, query = {}) {
   return res.json();
 }
 
+// This is a separate, request-only bearer token. The normal PARALLAX_TOKEN stays
+// read-only, and the backend still applies its repository allowlist and rate gates.
+export async function requestPrAnalysis(
+  prUrl,
+  requestFetch = fetch,
+  token = process.env.PARALLAX_REQUEST_TOKEN,
+) {
+  if (!token) return { error: 'PR analysis requests are not enabled for this app.' };
+  const response = await requestFetch(`${BACKEND}/api/pr-requests`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ prUrl }),
+  });
+  const body = await response.json();
+  return response.ok || response.status === 202 ? body : { ...body, httpStatus: response.status };
+}
+
 // Path segments come from agent input, so encode them.
 const ws = (id) => `/api/workspaces/${encodeURIComponent(id)}`;
 
@@ -310,6 +331,7 @@ export async function ticketReview(payload) {
         note: found.failed
           ? 'The last analysis of this pull request failed. Re-run it from Parallax.'
           : 'This pull request has not been analysed yet.',
+        requestable: true,
       });
     }
   }

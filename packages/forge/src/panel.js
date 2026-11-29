@@ -5,7 +5,7 @@
 // permissions apply, then reuses the same ticketReview the Rovo agent and the MCP tools use.
 import api, { route } from '@forge/api';
 import * as resolverModule from '@forge/resolver';
-import { ticketReview } from './index.js';
+import { requestPrAnalysis, ticketReview } from './index.js';
 import { pickClass } from './interop.js';
 import { ticketText } from './jira.js';
 
@@ -31,6 +31,16 @@ resolver.define('review', async ({ context }) => {
 
   const review = await ticketReview({ text: ticketText(issue, links) });
   return review.error ? review : { issueKey: key, ...review };
+});
+
+// Explicit user action in the panel. The separate token has only the backend
+// `request` scope; the normal review token remains read-only.
+resolver.define('requestAnalysis', async ({ payload }) => {
+  const prUrl = String(payload?.prUrl ?? '');
+  if (!/^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+(?:[/?#].*)?$/.test(prUrl)) {
+    return { error: 'Choose a GitHub pull request linked from this ticket.' };
+  }
+  return requestPrAnalysis(prUrl);
 });
 
 export const handler = resolver.getDefinitions();

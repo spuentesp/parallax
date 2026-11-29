@@ -99,13 +99,57 @@ more), or to exclude a repository from the analysis (`excludeRepos`), which decl
 
 ## Requesting an analysis (off by default)
 
-`POST /api/pr-requests` (scope `request`) can start the analysis of a pull request: it fetches the PR's
-commits into the checkout, then runs the normal assessment. It is limited to the repositories listed in
-`PARALLAX_REQUEST_ALLOWLIST` (`owner/repo=workspaceId`, comma-separated), runs one analysis at a time for
-the whole server, pauses ten minutes after a failure and accepts at most six requests per hour. **It is
-disabled unless that variable is set, and the demo does not set it.**
+The Jira issue panel reads ticket text and remote links as the Jira user, then calls `ticketReview` with
+the backend `PARALLAX_TOKEN` (scope `read`). The Rovo action and MCP tool use that same review path. A
+missing PR is reported as “This pull request has not been analysed yet”; an active assessment is
+reported by its pipeline status; once it reaches `READY` or `PARTIAL`, the stored analysis and drift
+appear on the next review. The Jira panel adds an explicit **Analyse this pull request** button for a
+missing or failed analysis. That button calls the panel resolver, which sends only the PR URL to
+`POST /api/pr-requests` with a separate `PARALLAX_REQUEST_TOKEN`; the Rovo/MCP review remains read-only.
+After acceptance, the panel says the analysis is running and the user can refresh it in a few minutes.
+The backend returns the existing assessment if already complete, or a clear disabled, disallowed, busy,
+cooldown, rate-limit, or fetch error response.
 
-Why it is off: see the memory section above. On Lain 0.16.1 one such analysis took the cluster A engine to
-7.4 GB on the 8 GB demo machine and the kernel killed it (NVIDIA/OpenShell #4995). On 0.16.2 the same
-analysis peaks at 5.6 GB in a local run with the same cap, but memory at rest grows with each new base commit, so it
-is still off on the judges' machine. Turning it on is a decision, not a fix.
+Only a token with backend scope `request` can call this endpoint. It does not grant `write`, so it cannot
+create arbitrary assessments or publish results. Keep the normal `PARALLAX_TOKEN` read-only; make the
+request token a separate Forge encrypted variable and add its matching token entry to Fly's
+`PARALLAX_TOKENS` secret. The API also checks its repository allowlist before doing any work.
+
+For this image, the allowlist maps each exact GitHub `owner/repo` slug to a workspace containing that
+repo's local checkout. Recommended value for all six seeded repos:
+
+```text
+NVIDIA/OpenShell=ws_cluster_a,NVIDIA/NemoClaw=ws_cluster_a,NVIDIA/NeMo-Fabric=ws_cluster_a,NVIDIA/NeMo-Agent-Toolkit=ws_cluster_b,NVIDIA/NeMo-Agent-Toolkit-UI=ws_cluster_b,NVIDIA/NeMo-Agent-Toolkit-Examples=ws_cluster_b
+```
+
+`POST /api/pr-requests` parses the GitHub PR URL and checks the allowlist, returns an existing or
+currently running assessment when one exists, then applies global guards: one active analysis at a time,
+a 10 minute pause after a failure, and at most six accepted requests per hour. It looks up the pull
+request through the GitHub read API to get the base and head SHAs. `fetchPrRefs` then fetches the base
+SHA from `https://github.com/<owner>/<repo>.git` and the head from
+`refs/pull/<number>/head` into the matching `/repos/<repo>` checkout. It verifies the fetched head SHA
+matches the API result and creates `parallax-pr-<number>-base` and `parallax-pr-<number>-head`; both
+commits must exist in that checkout because Lain reads those named branches. Finally it calls the same
+`createAssessment` and `AssessmentWorker.run` path as a normal assessment. This supports PR commits
+that are not in the image's baked checkout, provided GitHub can serve the base SHA and PR head ref.
+
+Production configuration to enable the feature:
+
+```sh
+fly secrets set PARALLAX_REQUEST_ALLOWLIST='NVIDIA/OpenShell=ws_cluster_a,NVIDIA/NemoClaw=ws_cluster_a,NVIDIA/NeMo-Fabric=ws_cluster_a,NVIDIA/NeMo-Agent-Toolkit=ws_cluster_b,NVIDIA/NeMo-Agent-Toolkit-UI=ws_cluster_b,NVIDIA/NeMo-Agent-Toolkit-Examples=ws_cluster_b' -a marbled-river-9619
+```
+
+Add a dedicated entry to the existing Fly `PARALLAX_TOKENS` JSON (preserve current entries and their
+values), for example `{"token":"<request-token>","orgId":"ws_cluster_a","scopes":["request"]}`.
+Set the same token as the Forge production encrypted variable `PARALLAX_REQUEST_TOKEN`. Keep the
+existing Forge `PARALLAX_TOKEN` and its backend entry read-only, for example scopes `read`. The token
+string above is a placeholder, not a usable credential. The Jira button remains unavailable until both
+the Forge variable and backend allowlist are configured.
+
+Tests use local bare Git remotes and the real assessment write path. They verify that both fetched
+branches point to API-reported SHAs absent from the checkout beforehand, authorization scopes are
+enforced, and guard outcomes are returned.
+
+The allowlist remains unset by default. Lain 0.16.1 ran out of memory on the 8 GB machine. Lain 0.16.3
+peaked around 3 GB in the measurements above, but long sequences of analyses across arbitrary bases
+have not been measured here; monitor memory and retain the hourly cap.

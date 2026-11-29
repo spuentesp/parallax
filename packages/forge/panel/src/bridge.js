@@ -27,6 +27,13 @@ export async function loadReview() {
   return (await load()).default;
 }
 
+// A request is a separate, explicit action; the review path remains read-only.
+export async function requestAnalysis(prUrl) {
+  if (MOCK) return { status: 'started', assessmentId: 'mock-request' };
+  const { invoke } = await import('@forge/bridge');
+  return invoke('requestAnalysis', { prUrl });
+}
+
 // Open a link in a new tab. Inside Jira a sandboxed iframe must ask the host to do it.
 export async function openUrl(url) {
   if (MOCK) {
