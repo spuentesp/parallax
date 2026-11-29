@@ -20,7 +20,7 @@ describe('presentCoverage', () => {
     expect(c.complete).toBe(true);
     expect(c.scope.reviewed).toEqual(['orders', 'billing']);
     expect(c.scope.unreviewed).toEqual([]);
-    expect(c.summary).toContain('cobertura completa');
+    expect(c.summary).toContain('coverage is complete');
   });
 
   it('surfaces a manifest exclusion the engine cannot see (INV 3)', () => {
@@ -43,7 +43,7 @@ describe('presentCoverage', () => {
     });
     expect(c.complete).toBe(false);
     // Un resultado vacío no se presenta como autorización para cambiar.
-    expect(c.summary).toMatch(/no autoriza/i);
+    expect(c.summary).toMatch(/does not prove/i);
   });
 
   it('keeps engine-reported unreviewed entries and does not duplicate them', () => {
@@ -111,7 +111,7 @@ describe('presentCoverage', () => {
     };
     const c = presentCoverage(mixedForms, { configured: ['orders', 'billing'], excluded: [] });
     expect(c.scope.reviewed).toEqual(['orders', 'billing']);
-    expect(c.summary).toBe('revisados: orders, billing · cobertura completa');
+    expect(c.summary).toBe('reviewed: orders, billing · coverage is complete');
   });
 
   it('drops reviewed entries with no name instead of presenting a phantom repo', () => {
@@ -121,7 +121,7 @@ describe('presentCoverage', () => {
     };
     const c = presentCoverage(nameless, { configured: ['orders'], excluded: [] });
     expect(c.scope.reviewed).toEqual([]);
-    expect(c.summary).toBe('revisados: (ninguno) · cobertura completa');
+    expect(c.summary).toBe('reviewed: (none) · coverage is complete');
   });
 
   it('normalizes engine notes that omit repo or reason (no phantom names, documented cause)', () => {
@@ -155,8 +155,8 @@ describe('presentCoverage', () => {
       { repo: 'reports', reason: 'excluded' },
     ]);
     expect(c.summary).toBe(
-      'revisados: orders, billing · no revisados: payments (failed), reports (excluded) · ' +
-        'la cobertura está incompleta: un resultado vacío no autoriza a concluir ausencia de impacto',
+      'reviewed: orders, billing · not reviewed: payments (failed), reports (excluded) · ' +
+        'coverage is incomplete: an empty result does not prove there is no impact',
     );
   });
 
@@ -167,8 +167,8 @@ describe('presentCoverage', () => {
     expect(c.scope.reviewed).toEqual([]);
     expect(c.scope.unreviewed).toEqual([]);
     expect(c.summary).toBe(
-      'revisados: (ninguno) · ' +
-        'la cobertura está incompleta: un resultado vacío no autoriza a concluir ausencia de impacto',
+      'reviewed: (none) · ' +
+        'coverage is incomplete: an empty result does not prove there is no impact',
     );
   });
 

@@ -25,10 +25,10 @@ function styleOf(el: HTMLElement) {
 const CHIP = { color: 'white', padding: '2px 8px', borderRadius: '4px', fontSize: '12px' };
 
 describe('CoverageBadge', () => {
-  it('is red "sin datos" when coverage is empty', () => {
+  it('is red "no data" when coverage is empty', () => {
     render(<CoverageBadge coverage={base} />);
     const badge = screen.getByRole('status');
-    expect(badge.textContent).toBe('sin datos');
+    expect(badge.textContent).toBe('no data');
     expect(styleOf(badge)).toEqual({ background: 'rgb(220, 38, 38)', ...CHIP });
   });
 
@@ -43,7 +43,7 @@ describe('CoverageBadge', () => {
       />,
     );
     const badge = screen.getByRole('status');
-    expect(badge.textContent).toBe('cobertura parcial (1 revisados, 1 omitidos)');
+    expect(badge.textContent).toBe('partial coverage (1 reviewed, 1 omitted)');
     expect(badge.getAttribute('title')).toBe('omitted=1 truncated=0 unresolved=0');
     expect(styleOf(badge)).toEqual({ background: 'rgb(217, 119, 6)', ...CHIP });
   });
@@ -59,7 +59,7 @@ describe('CoverageBadge', () => {
       />,
     );
     const badge = screen.getByRole('status');
-    expect(badge.textContent).toBe('cobertura parcial (1 revisados, 0 omitidos)');
+    expect(badge.textContent).toBe('partial coverage (1 reviewed, 0 omitted)');
     expect(badge.getAttribute('title')).toBe('omitted=0 truncated=1 unresolved=0');
     expect(styleOf(badge)).toEqual({ background: 'rgb(217, 119, 6)', ...CHIP });
   });
@@ -75,7 +75,7 @@ describe('CoverageBadge', () => {
       />,
     );
     const badge = screen.getByRole('status');
-    expect(badge.textContent).toBe('cobertura parcial (1 revisados, 0 omitidos)');
+    expect(badge.textContent).toBe('partial coverage (1 reviewed, 0 omitted)');
     expect(badge.getAttribute('title')).toBe('omitted=0 truncated=0 unresolved=1');
     expect(styleOf(badge)).toEqual({ background: 'rgb(217, 119, 6)', ...CHIP });
   });
@@ -83,7 +83,7 @@ describe('CoverageBadge', () => {
   it('is green when reviewed is non-empty and nothing is omitted, truncated or unresolved', () => {
     render(<CoverageBadge coverage={{ ...base, reviewed: ['orders', 'billing'] }} />);
     const badge = screen.getByRole('status');
-    expect(badge.textContent).toBe('completa (2 revisados)');
+    expect(badge.textContent).toBe('complete (2 reviewed)');
     expect(styleOf(badge)).toEqual({ background: 'rgb(22, 163, 74)', ...CHIP });
   });
 });

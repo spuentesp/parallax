@@ -170,7 +170,7 @@ function report(over: Partial<AssessmentApiModel> = {}): AssessmentApiModel {
     engine: {},
     coverage: {
       complete: false,
-      summary: 'revisados: orders, billing · no revisados: reports (excluded)',
+      summary: 'reviewed: orders, billing · not reviewed: reports (excluded)',
       scope: {
         reviewed: [{ repo: 'orders' }, { repo: 'billing' }],
         unreviewed: [],

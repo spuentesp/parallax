@@ -245,7 +245,7 @@ function scanGraphqlFile(repo: string, rel: string, text: string, out: AdvisorSi
       repo,
       file: rel,
       line: lineOfStarts(starts, 0),
-      detail: parsed.operations.length === 0 ? 'sin operaciones; define tipos/schema' : 'SDL',
+      detail: parsed.operations.length === 0 ? 'no operations; define types/schema' : 'SDL',
     });
   }
 }

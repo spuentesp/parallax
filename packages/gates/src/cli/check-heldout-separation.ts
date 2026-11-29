@@ -31,7 +31,7 @@ if (report.violation) {
   console.error('HELDOUT SEPARATION VIOLATION:');
   for (const reason of report.reasons) console.error(`  - ${reason}`);
   console.error(
-    '  El oráculo de aceptación sólo cambia en commits red-team (docs/testing/red-team-protocol.md).',
+    '  The acceptance oracle changes only in red-team commits (docs/testing/red-team-protocol.md).',
   );
   process.exit(1);
 }

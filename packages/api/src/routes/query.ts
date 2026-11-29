@@ -375,7 +375,7 @@ export const queryRoutes: FastifyPluginAsync = async (app) => {
         status: 200,
         body: {
           answer:
-            'Nemotron no está configurado (NEBIUS_TOKEN): no hay explicación del modelo. El análisis estructural del workspace sigue disponible en topology.',
+            'Nemotron is not configured (NEBIUS_TOKEN): there is no model explanation. The workspace structural analysis is still available in topology.',
           explanation_status: 'failed:no_model_configured',
           topology,
           evidence: [],

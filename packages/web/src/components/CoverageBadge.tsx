@@ -19,7 +19,7 @@ export function CoverageBadge({ coverage }: { coverage: Coverage }): React.React
           fontSize: 12,
         }}
       >
-        sin datos
+        no data
       </span>
     );
   }
@@ -36,7 +36,7 @@ export function CoverageBadge({ coverage }: { coverage: Coverage }): React.React
           fontSize: 12,
         }}
       >
-        cobertura parcial ({reviewed} revisados, {omitted} omitidos)
+        partial coverage ({reviewed} reviewed, {omitted} omitted)
       </span>
     );
   }
@@ -51,7 +51,7 @@ export function CoverageBadge({ coverage }: { coverage: Coverage }): React.React
         fontSize: 12,
       }}
     >
-      completa ({reviewed} revisados)
+      complete ({reviewed} reviewed)
     </span>
   );
 }

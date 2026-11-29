@@ -129,7 +129,7 @@ export async function runAdvisor(
   } else {
     capability = {
       graphqlBindings: 'unknown' as const,
-      detail: 'sin candidatos GraphQL que sondear',
+      detail: 'no GraphQL candidates to probe',
       probe: null,
     };
   }
@@ -161,15 +161,15 @@ export async function runAdvisor(
   });
 
   const notes: string[] = [
-    `señales escaneadas en ${String(repos.length)} repos sin respetar .gitignore`,
-    `list_unresolved agotado: ${String(correlation.unresolvedTotal)} ítems (graphql_no_op=${String(correlation.graphqlNoOp.total)}, correlacionados=${String(correlation.graphqlNoOp.matchedToSignals)})`,
-    `${String(correlation.duplicatedKeys.length)} llaves GraphQL con más de un grupo de proveedores (disparador de graphql_no_op)`,
-    `list_service_refs (live): ${String(serviceRefs.total)} literales URL — outcomes=${JSON.stringify(serviceRefs.byOutcome)}, resueltos+llamada=${String(serviceRefs.resolvedLinked.length)}, producción sin resolver=${String(serviceRefs.unresolvedProduction.length)}`,
+    `signals scanned in ${String(repos.length)} repos without honoring .gitignore`,
+    `list_unresolved exhausted: ${String(correlation.unresolvedTotal)} items (graphql_no_op=${String(correlation.graphqlNoOp.total)}, correlated=${String(correlation.graphqlNoOp.matchedToSignals)})`,
+    `${String(correlation.duplicatedKeys.length)} GraphQL keys with more than one provider group (graphql_no_op trigger)`,
+    `list_service_refs (live): ${String(serviceRefs.total)} URL literals — outcomes=${JSON.stringify(serviceRefs.byOutcome)}, resolved+called=${String(serviceRefs.resolvedLinked.length)}, unresolved in production=${String(serviceRefs.unresolvedProduction.length)}`,
     capability.detail,
   ];
   if (envNoGap.length > 0) {
     notes.push(
-      `env ya declaradas sin hueco: ${envNoGap.map((n) => `${n.repo}:${n.envVar}`).join(', ')}`,
+      `env already declared with no gap: ${envNoGap.map((n) => `${n.repo}:${n.envVar}`).join(', ')}`,
     );
   }
 

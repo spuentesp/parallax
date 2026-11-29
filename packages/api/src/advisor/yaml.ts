@@ -84,8 +84,8 @@ export function emitBindingsYaml(bindings: readonly BindingProposal[]): string[]
 
 export function emitAdvisorYaml(input: AdvisorYamlInput): string {
   const lines: string[] = [
-    '# Propuestas del config advisor de Parallax — validadas contra el motor,',
-    '# no aplicadas: copiar a repos.yaml y reindexar es un paso del operador.',
+    '# Proposals from the Parallax config advisor — validated against the engine,',
+    '# not applied: copying to repos.yaml and reindexing is an operator step.',
   ];
   lines.push('services:');
   lines.push(...emitServicesYaml(input.providesGraphql, input.env));
@@ -99,11 +99,11 @@ export function emitAdvisorYaml(input: AdvisorYamlInput): string {
     lines.push('');
     if (input.capability.graphqlBindings === 'unsupported') {
       const detail = input.capability.detail.replace(/\s+/g, ' ').slice(0, 160);
-      lines.push(`# bindings: ${String(blocked)} candidatos GraphQL quedan bloqueados — ${detail}`);
-      lines.push('# Requiere un motor con soporte de bindings GraphQL para emitirlos.');
+      lines.push(`# bindings: ${String(blocked)} GraphQL candidates are blocked — ${detail}`);
+      lines.push('# A GraphQL-bindings-capable engine is required to emit them.');
     } else {
       lines.push(
-        `# bindings: sin entradas aplicables (${String(blocked)} bloqueados, ${String(rejected)} rechazados por check_binding).`,
+        `# bindings: no applicable entries (${String(blocked)} blocked, ${String(rejected)} rejected by check_binding).`,
       );
     }
   }

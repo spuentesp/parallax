@@ -30,7 +30,7 @@ export const sampleReport = {
   coverage: {
     complete: false,
     summary:
-      'revisados: orders, billing · no revisados: reports (excluded) · la cobertura está incompleta: un resultado vacío no autoriza a concluir ausencia de impacto',
+      'reviewed: orders, billing · not reviewed: reports (excluded) · coverage is incomplete: an empty result does not prove there is no impact',
     scope: {
       reviewed: ['orders', 'billing'],
       unreviewed: [{ repo: 'reports', reason: 'excluded' }],

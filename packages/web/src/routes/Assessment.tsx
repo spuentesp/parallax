@@ -64,7 +64,7 @@ export function Assessment(): React.ReactElement {
         </h2>
         {report.findings.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border p-6 text-sm text-muted">
-            No se detectaron cambios de contrato.
+            No contract changes were detected.
           </div>
         ) : (
           <div className="space-y-2">
@@ -154,8 +154,8 @@ export function Assessment(): React.ReactElement {
             <div className="mt-3 whitespace-pre-wrap text-sm">{report.explanation.narrative}</div>
           ) : null}
           <p className="text-xs text-muted mt-2">
-            La explicación del modelo no modifica los findings del analizador. Una explicación no
-            puede promover NeedsInvestigation a Verified.
+            The model's explanation does not change the analyzer's findings. An explanation cannot
+            promote NeedsInvestigation to Verified.
           </p>
         </div>
       </section>

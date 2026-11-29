@@ -83,7 +83,7 @@ export async function fetchAllUnresolved(
     cursor = (page as { cursor?: string | null }).cursor ?? undefined;
     pages++;
     if (pages > MAX_PAGES) {
-      throw new Error(`list_unresolved no se agotó en ${MAX_PAGES} páginas`);
+      throw new Error(`list_unresolved was not exhausted after ${MAX_PAGES} pages`);
     }
   } while (cursor);
   return items;
@@ -106,7 +106,7 @@ export async function fetchAllContracts(
     cursor = (page as { cursor?: string | null }).cursor ?? undefined;
     pages++;
     if (pages > MAX_PAGES) {
-      throw new Error(`list_contracts no se agotó en ${MAX_PAGES} páginas`);
+      throw new Error(`list_contracts was not exhausted after ${MAX_PAGES} pages`);
     }
   } while (cursor);
   return items;
@@ -288,7 +288,7 @@ export async function fetchAllServiceRefs(
     cursor = page.cursor ?? undefined;
     pages++;
     if (pages > MAX_PAGES) {
-      throw new Error(`list_service_refs no se agotó en ${MAX_PAGES} páginas`);
+      throw new Error(`list_service_refs was not exhausted after ${MAX_PAGES} pages`);
     }
   } while (cursor);
   return items;

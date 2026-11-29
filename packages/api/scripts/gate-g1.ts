@@ -226,7 +226,7 @@ async function g1Exclude(lain: LainAdapter): Promise<void> {
   );
   check(
     'el relato aclara que un vacío no autoriza a concluir ausencia de impacto',
-    /no autoriza|incompleta/i.test(presented.summary),
+    /does not prove|incomplete/i.test(presented.summary),
     presented.summary.slice(-90),
   );
 }

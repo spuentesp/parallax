@@ -141,7 +141,7 @@ export function buildEnvProposals(
         repo,
         envVar: varName,
         files: (usage.get(varName) ?? []).map((u) => u.file),
-        note: 'sin env_unmapped en el motor: la variable ya cumple su función en la config vigente',
+        note: 'no env_unmapped in the engine: the variable already serves its purpose in the current config',
       });
     }
   }
@@ -217,7 +217,7 @@ export function buildBindingCandidates(
       candidates.push({
         ...baseCandidate,
         provider: { service: '', key },
-        blockReason: 'sin provider de la llave tras descontar las copias SDL propuestas',
+        blockReason: 'no provider for the key after discounting the proposed SDL copies',
       });
       continue;
     }
@@ -276,7 +276,7 @@ export async function probeGraphqlBindingCapability(
     // aplicable.
     const label = UNSUPPORTED_RE.test(message)
       ? 'el motor rechaza bindings GraphQL'
-      : 'check_binding falló en el sondeo';
+      : 'check_binding failed while probing';
     return {
       graphqlBindings: 'unsupported',
       detail: `${label}: ${message.slice(0, 200)}`,
@@ -333,7 +333,7 @@ export async function validateBindingProposals(
         ...base,
         status: 'blocked',
         verdict: null,
-        reason: `check_binding falló: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300),
+        reason: `check_binding failed: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300),
       });
       continue;
     }

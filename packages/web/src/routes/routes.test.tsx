@@ -70,9 +70,9 @@ describe('routes render in isolation', () => {
     // INV 3: la omisión de reports es visible y nada se declara completo.
     expect(screen.getByText('incomplete')).toBeTruthy();
     expect(screen.getAllByText(/reports \(excluded\)/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/no autoriza a concluir/i)).toBeTruthy();
+    expect(screen.getByText(/does not prove/i)).toBeTruthy();
     // INV 2: la explicación no toca los findings del analizador.
-    expect(screen.getByText(/no puede promover NeedsInvestigation a Verified/i)).toBeTruthy();
+    expect(screen.getByText(/cannot promote NeedsInvestigation to Verified/i)).toBeTruthy();
   });
 
   it('Assessment opens with the engine verdict: counts by class, honest scope, and a way to ask', async () => {
