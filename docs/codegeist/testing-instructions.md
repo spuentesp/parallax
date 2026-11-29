@@ -225,6 +225,15 @@ OpenShell repository). The demo workspace is private, so this screenshot and the
 Our other demo pull requests (branches OSP-2, OSP-9 and OSP-4, the same tickets as above) carry the
 same kind of comment.
 
+From a pull request's **•••** menu, choose **Refresh Parallax review** to rerun the commit review
+immediately and update that same comment. The **Parallax: no proven breaking change** custom merge
+check fails only for a `Verified` `Breaking` finding with one or more proven consumers. Missing
+analysis passes and reports that the commits have not been analysed, so unavailable data never
+blocks a merge. A workspace admin must enable custom merge checks and add this check to a repository;
+the result can be recommended on all plans, while enforcing it as a merge blocker requires Bitbucket
+Cloud Premium. The app already has the required `read:pullrequest:bitbucket` scope; no additional
+scope consent is needed for these modules.
+
 ## 4. Try the two-way pages
 
 1. Ask for `parallax-publish-service-doc` for `svc:nemoclaw` in any space you own (use its **space

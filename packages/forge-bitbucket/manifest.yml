@@ -5,9 +5,29 @@ modules:
       events:
         - avi:bitbucket:created:pullrequest
         - avi:bitbucket:updated:pullrequest
+  bitbucket:repoPullRequestAction:
+    - key: parallax-refresh-review
+      title: Refresh Parallax review
+      resource: refresh-review
+      resolver:
+        function: refresh-resolver
+  bitbucket:mergeCheck:
+    - key: parallax-no-proven-breaking-change
+      function: merge-check
+      name: 'Parallax: no proven breaking change'
+      description: Fails when Parallax proves a breaking change has at least one consumer.
+      triggers:
+        - on-code-pushed
   function:
     - key: onPullRequest
       handler: index.onPullRequest
+    - key: merge-check
+      handler: index.onMergeCheck
+    - key: refresh-resolver
+      handler: resolver.handler
+resources:
+  - key: refresh-review
+    path: static/refresh-review
 app:
   runtime:
     name: nodejs24.x
