@@ -217,8 +217,13 @@ To try it, install the Bitbucket app from its installation link into a **shared*
 (Forge does not support personal workspaces), then open a pull request. Its description should name a
 service or endpoint, for example one of the tickets above. The comment arrives within a minute.
 
-The four demo pull requests in our workspace show full comments. Their branches carry the Jira keys
-OSP-10, OSP-2, OSP-9 and OSP-4, the same tickets as above.
+Here is the comment on our demo pull request for ticket A above (OSP-10, a Bitbucket mirror of the
+OpenShell repository). The demo workspace is private, so this screenshot and the video show it:
+
+![Parallax for Bitbucket comment on the OSP-10 pull request](images/bitbucket-comment.png)
+
+Our other demo pull requests (branches OSP-2, OSP-9 and OSP-4, the same tickets as above) carry the
+same kind of comment.
 
 ## 4. Try the two-way pages
 
