@@ -87,3 +87,7 @@ change will touch, and who to talk to, before it ships.
 2. `mmx speech synthesize` per scene; clip speed is fitted to its narration with ffmpeg.
 3. ffmpeg concat into `parallax-codegeist-1080p.mp4`. Media lives in `docs/codegeist/video/out/`
    (gitignored).
+4. Captions: `scripts/captions.py` aligns a word-level transcript of the final video
+   (`mmx speech transcribe ... --timestamp-level word`) with the narration above, in playing order,
+   and writes `captions.en.srt` with the script's exact wording; `captions.py check captions.en.srt
+   --script script.md` validates it. Usage is in the script's header.
