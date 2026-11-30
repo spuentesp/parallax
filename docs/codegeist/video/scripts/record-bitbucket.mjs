@@ -1,9 +1,11 @@
 // Scene 8 (shown after the Jira panel): the same change in code review. A Bitbucket mirror of the
-// repository, the OSP-10 pull request, and the comment Parallax for Bitbucket posted on it.
+// repository, the OSP-10 pull request, the comment Parallax for Bitbucket posted on it, the
+// "Refresh Parallax review" action and the "Parallax: no proven breaking change" merge check
+// (recommended, not required, so it never blocks the demo; never press the dialog's Merge).
 //   ATL_STATE=/path/state.json node docs/codegeist/video/scripts/record-bitbucket.mjs
 import { sleep, startScene, stateFromEnv } from './lib.mjs';
 
-const PR = 'https://bitbucket.org/one-atlas-bhik/openshell/pull-requests/2';
+const PR = 'https://bitbucket.org/one-atlas-bhik/openshell/pull-requests/6';
 const s = await startScene('scene-8', { storageState: stateFromEnv() });
 const { page } = s;
 
@@ -58,5 +60,51 @@ await bringTo(page.getByText('What the description predicts'), 150, 2600);
 await sleep(4200);
 await bringTo(page.getByText('What to do next'), 150, 2000);
 await sleep(4600);
+
+// Back to the top: the pull request's ••• menu, "Refresh Parallax review".
+await page.evaluate(async () => {
+  const el = document.querySelector('[data-testid="checksPassedCountHeader"]') ?? document.body;
+  let t = el.parentElement;
+  while (t && !(t.scrollHeight > t.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(t).overflowY))) t = t.parentElement;
+  (t ?? document.scrollingElement).scrollTo({ top: 0, behavior: 'smooth' });
+  await new Promise((r) => setTimeout(r, 1500));
+});
+const moreBtn = page.getByRole('button', { name: 'More actions' }).first();
+const mb = await moreBtn.boundingBox();
+await s.click(mb.x + mb.width / 2, mb.y + mb.height / 2);
+const item = page.getByRole('menuitem', { name: 'Refresh Parallax review' });
+await item.waitFor({ timeout: 10_000 });
+await sleep(900);
+const ib = await item.boundingBox();
+await s.click(ib.x + ib.width / 2, ib.y + ib.height / 2);
+await sleep(1200);
+s.mark('cut1_from');
+const updated = async () => {
+  for (const f of page.frames()) {
+    if (await f.getByText(/review (updated|refreshed)/).count().catch(() => 0)) return true;
+  }
+  return false;
+};
+for (let i = 0; i < 60 && !(await updated()); i++) await sleep(500);
+s.mark('cut1_to');
+await sleep(3000);
+await page.keyboard.press('Escape');
+await sleep(1200);
+
+// The merge check, in the sidebar: run it now and read its verdict.
+const rerun = page.getByText('Rerun', { exact: true }).first();
+await rerun.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+await sleep(1500);
+const rb = await rerun.boundingBox();
+await s.click(rb.x + rb.width / 2, rb.y + rb.height / 2);
+await sleep(800);
+s.mark('cut2_from');
+await page.getByText(/Parallax proved a breaking change/).first().waitFor({ timeout: 60_000 });
+await page.getByText(/Parallax proved a breaking change/).first().evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+await sleep(800);
+s.mark('cut2_to');
+const vb = await page.getByText(/Parallax proved a breaking change/).first().boundingBox();
+await s.move(vb.x + 40, vb.y + vb.height / 2, 900);
+await sleep(7000);
 s.mark('end');
 await s.finish();

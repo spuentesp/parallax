@@ -1,9 +1,10 @@
 # Codegeist demo video: script
 
-Target 4:15, hard limit 5:00. Narration by MiniMax TTS (`speech-2.8-hd`). Leads with the
+Final cut 4:45, hard limit 5:00. Narration by MiniMax TTS (`speech-2.8-hd`). Leads with the
 **Best app with Atlassian MCP** bonus. Every shot is the live app: the production Forge install on
 `one-atlas-bhik.atlassian.net`, the Fly server `marbled-river-9619`, and Claude Code connected to the
-app's MCP endpoint. No mock server, no new assessments (only the four analysed PRs).
+app's MCP endpoint. No mock server. Scene 9 runs one real analysis on request
+(NVIDIA/OpenShell #6072, ticket OSP-11); every other scene reads analyses stored beforehand.
 
 On-screen rules: no URL bar (the console link carries a token), no secrets in terminal shots, no
 third-party logos, no music.
@@ -12,7 +13,8 @@ third-party logos, no music.
 |---|---|---|---|
 | 1 | Hook | Jira issue OSP-10, description in view | 0:20 |
 | 2 | Jira panel | Open **Parallax impact** on OSP-10, scroll: prediction graph, PR headline, Talk to, next steps | 0:50 |
-| 8 | Bitbucket (shown after 2) | Bitbucket mirror, PR OSP-10: the comment Parallax for Bitbucket posted (headline, what changed, prediction, next steps) | 0:25 |
+| 9 | Analysis on request (shown after 2) | Jira issue OSP-11 links an unanalysed OpenShell PR (#6072): panel, **Analyse this pull request**, "Analysis is running" (the wait is cut), the result | 0:30 |
+| 8 | Bitbucket (shown after 9) | Bitbucket mirror, PR OSP-10 (#6): the Parallax for Bitbucket comment, **Refresh Parallax review** from the ••• menu, then the merge check's verdict (recommended, Did not pass) | 0:40 |
 | 3 | MCP | Terminal: Claude Code calls `parallax-node-impact`, then `parallax-ticket-review` on OSP-10's text | 0:60 |
 | 4 | Confluence | Page "Service architecture: nemoclaw": lozenges, generated sections, Human notes with Owner | 0:35 |
 | 5 | Rovo agent | Ask Rovo > @Parallax Architect: "What breaks if I change the openshell-gateway service in ws_cluster_a? Who should I talk to?" | 0:20 |
@@ -39,11 +41,20 @@ ListSandboxTemplates removed, and one consumer that the engine proves is using i
 talk to, and what to do next. A language model writes the explanation; every fact in it comes from
 the code graph.
 
+### 9. Analysis on request
+A ticket can also link a pull request nobody has analysed yet, here a real OpenShell change to the
+gateway. One click asks Parallax to analyse it: the server fetches the pull request and compares its
+base and head across the workspace, in about three minutes. The result shows drift. The ticket named
+WatchSandbox, but the pull request changed a different contract, and edited high-risk code with no
+tests.
+
 ### 8. Bitbucket
-The same change reaches code review. Parallax for Bitbucket, a second Forge app, comments on a pull
-request as soon as it opens: what its commits really changed, what its description predicts, and what
-to do next, with a link back to the Jira ticket. It keeps that one comment up to date as the pull
-request changes. This is a Bitbucket mirror of the repository, so the same analysis applies.
+The same change reaches code review, here on a Bitbucket mirror of the repository. Parallax for
+Bitbucket, a second Forge app, comments on a pull request as soon as it opens: what its commits really
+changed, what its description predicts, and what to do next, with a link back to the Jira ticket. It
+keeps that one comment up to date, and anyone can refresh it from the pull request's menu. Its merge
+check reads the same analysis. Here it does not pass: Parallax proved a breaking change with a
+consumer. As a recommended check it warns; on Premium, a team can require it.
 
 ### 3. MCP
 The same answers work outside Atlassian. The app exposes nine tools through the Atlassian MCP server,

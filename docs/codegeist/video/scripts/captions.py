@@ -30,7 +30,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_SCRIPT = HERE.parent / "script.md"
-DEFAULT_ORDER = "1,2,8,3,4,5,6,7"  # playing order, see assemble.sh
+DEFAULT_ORDER = "1,2,9,8,3,4,5,6,7"  # playing order, see assemble.sh
 
 MAX_LINE = 42
 MAX_LINES = 2
