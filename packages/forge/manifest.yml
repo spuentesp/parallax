@@ -3,7 +3,7 @@ modules:
   jira:issuePanel:
     - key: parallax-impact-panel
       title: Parallax impact
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      icon: resource:icons;parallax.svg
       resource: panel
       resolver:
         function: panel-resolver
@@ -247,6 +247,9 @@ modules:
 resources:
   - key: panel
     path: static/panel
+  # The Parallax mark (same as the web console's favicon).
+  - key: icons
+    path: static/icons
 
 # Required for any app with a rovo:mcp module from 2027-01-05 (tag <= 8 chars,
 # description <= 100 chars, keywords combined <= 50 chars).
