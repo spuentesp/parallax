@@ -24,6 +24,8 @@ describe('annotation routes', () => {
         { token: 'ro', orgId: 'org_demo', scopes: ['read'] },
         { token: 'ann', orgId: 'org_demo', scopes: ['annotate'] },
         { token: 'other', orgId: 'org_other', scopes: ['read', 'annotate'] },
+        // Production tokens use an org that is not a workspace ("demo").
+        { token: 'nows', orgId: 'org_without_workspace', scopes: ['read', 'annotate'] },
       ],
       webBundlePath: join(dir, 'web'),
     });
@@ -54,6 +56,19 @@ describe('annotation routes', () => {
     ...(sourceUrl ? { sourceUrl } : {}),
     ...(sourceSite ? { sourceSite } : {}),
     ...(readAt === undefined ? {} : { readAt }),
+  });
+
+  it('stores and serves annotations for a token whose org is not a workspace', async () => {
+    const h = { authorization: 'Bearer nows' };
+    const post = await app.inject({
+      method: 'POST',
+      url: '/api/annotations',
+      headers: h,
+      payload: { annotations: [entry('nemoclaw', 'Platform team')] },
+    });
+    expect(post.statusCode).toBe(200);
+    const got = await app.inject({ method: 'GET', url: '/api/annotations', headers: h });
+    expect(got.json().annotations.map((a: { service: string }) => a.service)).toEqual(['nemoclaw']);
   });
 
   it('POST /api/annotations requires a token and the `annotate` scope', async () => {
