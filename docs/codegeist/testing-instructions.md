@@ -76,11 +76,11 @@ The panel compares what a ticket *predicts* with what its pull request *actually
    list of next steps.
 
 Tickets to paste. Four pull requests are analysed in advance: two real, merged ones and two clearly
-labelled synthetic demos. **You can also link any pull request of the indexed NVIDIA repositories**
-(OpenShell, NemoClaw, NeMo-Fabric and the three NeMo Agent Toolkit repositories): the panel then shows
-**Analyse this pull request**. Click it, wait, and press **Refresh**. An OpenShell pull request takes
-about 3 minutes. NemoClaw is much larger and can take 20 minutes or more on the demo machine. The
-server analyses one pull request at a time, at most six per hour, so a request may be told to wait.
+labelled synthetic demos. **You can also link any pull request of OpenShell, NeMo-Fabric or the three
+NeMo Agent Toolkit repositories**: the panel then shows **Analyse this pull request**. Click it, wait,
+and press **Refresh**. An OpenShell pull request takes about 3 minutes. NemoClaw pull requests are not
+offered: NemoClaw is much larger and takes too long on the demo machine. The server analyses one pull
+request at a time, at most six per hour, so a request may be told to wait.
 
 **A. A PR that edits risky code and touches an interface file**
 
@@ -259,9 +259,9 @@ A page that Parallax did not create is never overwritten, even if it has the sam
 - The demo data are two public NVIDIA code clusters, indexed at pinned commits. Parallax does
   not index your own repositories in this build.
 - Four pull requests are analysed in advance (OpenShell #5052, NemoClaw #13812 and the synthetic
-  demos spuentesp/openshell#1 and #2). Other pull requests of the indexed NVIDIA repositories can be
-  analysed on request from the Jira panel (one at a time, at most six per hour; NemoClaw ones are
-  slow on the demo machine). Pull requests of other repositories cannot. Only the synthetic #2
+  demos spuentesp/openshell#1 and #2). Other pull requests of OpenShell, NeMo-Fabric and the NeMo
+  Agent Toolkit repositories can be analysed on request from the Jira panel (one at a time, at most
+  six per hour). NemoClaw and other repositories cannot: NemoClaw is too large for the demo machine. Only the synthetic #2
   contains a "Verified" finding: real OpenShell and NemoClaw changes mostly add to
   their interfaces, a removed proto3 field is wire-compatible, and the engine does not claim a
   proof it does not have.

@@ -52,6 +52,6 @@ curl https://marbled-river-9619.fly.dev/api/health
 
 Limits worth knowing before you start: the demo indexes only the two NVIDIA clusters (not your
 repositories), four pull requests are analysed in advance (others of the indexed repositories can be
-analysed on request from the Jira panel), and `rovo:mcp` and external MCP access
+analysed on request from the Jira panel, except NemoClaw), and `rovo:mcp` and external MCP access
 are Atlassian Preview features. The full list is in
 [testing-instructions.md](testing-instructions.md#limits-you-should-know).
