@@ -18,6 +18,7 @@ modules:
       description: Fails when Parallax proves a breaking change has at least one consumer.
       triggers:
         - on-code-pushed
+        - on-merge
   function:
     - key: onPullRequest
       handler: index.onPullRequest

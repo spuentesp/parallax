@@ -49,6 +49,8 @@ request, reruns the commit review immediately, and creates or updates the same P
 The **Parallax: no proven breaking change** merge check fails only when the stored analysis contains
 a `Verified` `Breaking` finding with at least one proven consumer. Missing analysis passes with an
 explicit message, so an unindexed pull request is never blocked for lack of data.
+It runs when code is pushed to the pull request and when someone presses **Merge**, so a pull
+request analysed before the check was enabled is still checked.
 
 The manifest already has the required `read:pullrequest:bitbucket` scope. These modules add no new
 scopes. Forge custom merge checks must be enabled by a workspace admin and configured for a
