@@ -29,11 +29,14 @@ Parallax reads a multi-repository code graph and turns it into blast-radius answ
   who depends on them, drawn as a graph. A solid green edge is proven by the code; a dashed amber edge
   was inferred and needs a person to check it. When the ticket links a pull request, the panel shows
   that PR's real analysis next to the prediction, with a one-line headline of how they differ (the
-  drift), who to talk to, and ranked next steps.
-- **Bitbucket pull request comments.** Parallax for Bitbucket comments every pull request as soon as it
-  opens: what its commits really changed (for commits Parallax has analysed; otherwise it says so and
-  shows the prediction from the description), what its description predicts, and what to do next,
-  with the Jira ticket linked. It keeps that one comment up to date as the pull request changes.
+  drift), who to talk to, and ranked next steps. If that pull request has not been analysed yet, the
+  panel offers **Analyse this pull request** for the indexed repositories.
+- **Bitbucket pull request comments.** Parallax for Bitbucket comments every pull request as soon as
+  it opens: what its commits really changed (for commits Parallax has analysed; otherwise it says so
+  and shows the prediction from the description), what its description predicts, and what to do next,
+  with the Jira ticket linked. It keeps that one comment up to date as the pull request changes. It
+  names who to talk to, from the owners people wrote on Confluence, and a **Refresh Parallax review**
+  action and an optional merge check come with it.
 - **Atlassian MCP tools (rovo:mcp).** Nine tools let any MCP client, such as Claude Code, ask the same
   questions: "what breaks if I change openshell-gateway?", "review this ticket against its pull
   request". Every consumer comes with its call sites and a proof level, and with the owner people wrote
@@ -99,10 +102,9 @@ inconsistency on camera made that concrete.
 
 ## What's next
 
-- Analyse new pull requests on request at scale (the code is in; it is switched off on the demo machine).
-- Owners from Confluence in Bitbucket comments, through the server.
+- Analyse new pull requests faster: on the demo machine, a request takes about 3 minutes for OpenShell and
+  20 minutes or more for the much larger NemoClaw.
 - Index a team's own repositories from Bitbucket directly.
-- Merge checks that warn when a pull request removes a contract with a proven consumer.
 
 ## Built with
 
