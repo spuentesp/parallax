@@ -106,7 +106,12 @@ export async function onPullRequest(event) {
 
 export async function onMergeCheck(event) {
   try {
-    return await runMergeCheck(event);
+    const result = await runMergeCheck(event);
+    console.log(
+      'parallax merge check',
+      JSON.stringify({ pullRequest: event.pullrequest?.id, ...result }),
+    );
+    return result;
   } catch (e) {
     console.error('parallax merge check failed', e instanceof Error ? e.message : String(e));
     throw e;
