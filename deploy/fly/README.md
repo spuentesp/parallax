@@ -116,11 +116,15 @@ request token a separate Forge encrypted variable and add its matching token ent
 `PARALLAX_TOKENS` secret. The API also checks its repository allowlist before doing any work.
 
 For this image, the allowlist maps each exact GitHub `owner/repo` slug to a workspace containing that
-repo's local checkout. Recommended value for all six seeded repos:
+repo's local checkout. The format for all six seeded repos is:
 
 ```text
 NVIDIA/OpenShell=ws_cluster_a,NVIDIA/NemoClaw=ws_cluster_a,NVIDIA/NeMo-Fabric=ws_cluster_a,NVIDIA/NeMo-Agent-Toolkit=ws_cluster_b,NVIDIA/NeMo-Agent-Toolkit-UI=ws_cluster_b,NVIDIA/NeMo-Agent-Toolkit-Examples=ws_cluster_b
 ```
+
+Production leaves NemoClaw out (value below): on the shared CPU one NemoClaw snapshot kept engine A
+busy for over 50 minutes, longer than a request's 15-minute deadline, and engine A answers nothing else
+meanwhile. Add it back only on a performance CPU.
 
 `POST /api/pr-requests` parses the GitHub PR URL and checks the allowlist, returns an existing or
 currently running assessment when one exists, then applies global guards: one active analysis at a time,
@@ -136,7 +140,7 @@ that are not in the image's baked checkout, provided GitHub can serve the base S
 Production configuration to enable the feature:
 
 ```sh
-fly secrets set PARALLAX_REQUEST_ALLOWLIST='NVIDIA/OpenShell=ws_cluster_a,NVIDIA/NemoClaw=ws_cluster_a,NVIDIA/NeMo-Fabric=ws_cluster_a,NVIDIA/NeMo-Agent-Toolkit=ws_cluster_b,NVIDIA/NeMo-Agent-Toolkit-UI=ws_cluster_b,NVIDIA/NeMo-Agent-Toolkit-Examples=ws_cluster_b' -a marbled-river-9619
+fly secrets set PARALLAX_REQUEST_ALLOWLIST='NVIDIA/OpenShell=ws_cluster_a,NVIDIA/NeMo-Fabric=ws_cluster_a,NVIDIA/NeMo-Agent-Toolkit=ws_cluster_b,NVIDIA/NeMo-Agent-Toolkit-UI=ws_cluster_b,NVIDIA/NeMo-Agent-Toolkit-Examples=ws_cluster_b' -a marbled-river-9619
 ```
 
 Add a dedicated entry to the existing Fly `PARALLAX_TOKENS` JSON (preserve current entries and their

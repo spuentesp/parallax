@@ -102,8 +102,8 @@ inconsistency on camera made that concrete.
 
 ## What's next
 
-- Analyse new pull requests faster: on the demo machine, a request takes about 3 minutes for OpenShell and
-  20 minutes or more for the much larger NemoClaw.
+- Analyse new pull requests faster: on the demo machine a request takes about 3 minutes for OpenShell,
+  and the much larger NemoClaw is too slow to offer on request yet.
 - Index a team's own repositories from Bitbucket directly.
 
 ## Built with
