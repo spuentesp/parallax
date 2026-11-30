@@ -97,7 +97,7 @@ What the image does about it:
 To run many analyses of arbitrary pull requests safely you still want a machine with more memory (16 GB or
 more), or to exclude a repository from the analysis (`excludeRepos`), which declares the coverage gap.
 
-## Requesting an analysis (off by default)
+## Requesting an analysis
 
 The Jira issue panel reads ticket text and remote links as the Jira user, then calls `ticketReview` with
 the backend `PARALLAX_TOKEN` (scope `read`). The Rovo action and MCP tool use that same review path. A
