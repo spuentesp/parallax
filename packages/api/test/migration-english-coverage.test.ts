@@ -1,4 +1,4 @@
-// Migration 0015 translates coverage summaries that production stored in Spanish before the
+// Migrations 0015 and 0016 translate coverage summaries (and explanations that embed them) that production stored in Spanish before the
 // English-only change. A migration test is the one place a legacy row must be a fixture: the code
 // that wrote it no longer exists. The row is shaped like production's (summary text verbatim).
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -12,15 +12,16 @@ const files = readdirSync(DIR)
   .filter((f) => f.endsWith('.sql'))
   .sort();
 const TARGET = '0015_english_coverage_summary.sql';
+const TARGET16 = '0016_english_explanation_text.sql';
 
 describe('migration 0015: English coverage summaries', () => {
   let tmp: string;
   afterEach(() => rmSync(tmp, { recursive: true, force: true }));
 
-  function legacyDb() {
+  function legacyDb(target = TARGET) {
     tmp = mkdtempSync(join(tmpdir(), 'parallax-mig15-'));
     const db = new Database(join(tmp, 'p.db'));
-    for (const f of files.filter((f) => f < TARGET)) db.exec(readFileSync(join(DIR, f), 'utf8'));
+    for (const f of files.filter((f) => f < target)) db.exec(readFileSync(join(DIR, f), 'utf8'));
     const cols = db
       .prepare('SELECT name, type, "notnull" AS nn FROM pragma_table_info(\'assessment\')')
       .all() as Array<{ name: string; type: string; nn: number }>;
@@ -98,6 +99,37 @@ describe('migration 0015: English coverage summaries', () => {
     db.exec(readFileSync(join(DIR, TARGET), 'utf8'));
     expect(summaryOf(db, 'a_legacy')).toBe(english);
     expect(summaryOf(db, 'a_null')).toBeNull();
+    db.close();
+  });
+
+  it('0016 translates the coverage line embedded in a stored explanation, and nothing else', () => {
+    const { db, row } = legacyDb(TARGET16);
+    insert(db, { ...row, coverage_json: null });
+    const narrative =
+      'The engine compared two snapshots.\n\nCoverage: INCOMPLETE — revisados: NeMo-Fabric, NemoClaw, OpenShell · la cobertura está incompleta: un resultado vacío no autoriza a concluir ausencia de impacto. Absence of an impact is not evidence of no impact.';
+    db.prepare(
+      'INSERT INTO explanation (id, assessment_id, revision, model, status, payload, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ).run(
+      'ex_legacy',
+      'a_legacy',
+      0,
+      'm',
+      'available',
+      JSON.stringify({ narrative, kept: 'yes' }),
+      1,
+    );
+    db.exec(readFileSync(join(DIR, TARGET16), 'utf8'));
+    const p = JSON.parse(
+      (
+        db.prepare("SELECT payload FROM explanation WHERE id = 'ex_legacy'").get() as {
+          payload: string;
+        }
+      ).payload,
+    ) as { narrative: string; kept: string };
+    expect(p.narrative).toBe(
+      'The engine compared two snapshots.\n\nCoverage: INCOMPLETE — reviewed: NeMo-Fabric, NemoClaw, OpenShell · coverage is incomplete: an empty result does not prove there is no impact. Absence of an impact is not evidence of no impact.',
+    );
+    expect(p.kept).toBe('yes');
     db.close();
   });
 });
