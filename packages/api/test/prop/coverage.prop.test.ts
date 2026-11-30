@@ -71,9 +71,9 @@ describe('presentCoverage properties (INV 3)', () => {
         const presented = presentCoverage(lain, manifest);
         expect(presented.summary.length).toBeGreaterThan(0);
         if (!presented.complete) {
-          expect(presented.summary).toContain('incompleta');
+          expect(presented.summary).toContain('does not prove');
         } else {
-          expect(presented.summary).toContain('cobertura completa');
+          expect(presented.summary).toContain('coverage is complete');
         }
       }),
       fcDefaults(),

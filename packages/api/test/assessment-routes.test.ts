@@ -222,7 +222,7 @@ describe('assessment routes (G2 flow)', () => {
     expect(excluded?.reason).toBe('excluded');
     expect(coverage.summary).toContain('billing');
     // Un vacío no autoriza a concluir ausencia de impacto.
-    expect(coverage.summary).toMatch(/no autoriza|incompleta/i);
+    expect(coverage.summary).toMatch(/does not prove|incomplete/i);
   });
 
   it('unknown workspace yields 404', async () => {

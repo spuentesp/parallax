@@ -22,7 +22,7 @@ export function AssessmentForm({
         mutate({ repo, base, head, orgId });
       }}
     >
-      <div className="text-sm font-semibold">Nueva evaluación de PR</div>
+      <div className="text-sm font-semibold">New PR assessment</div>
       <label className="block text-xs text-muted">
         Repo
         <input

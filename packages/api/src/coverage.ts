@@ -94,14 +94,14 @@ export function presentCoverage(lain: LainCoverage, manifest: Manifest): Present
   const complete = (lain.complete ?? false) && unreviewed.length === 0;
 
   const parts: string[] = [];
-  parts.push(`revisados: ${reviewed.length > 0 ? reviewed.join(', ') : '(ninguno)'}`);
+  parts.push(`reviewed: ${reviewed.length > 0 ? reviewed.join(', ') : '(none)'}`);
   if (unreviewed.length > 0) {
-    parts.push(`no revisados: ${unreviewed.map((n) => `${n.repo} (${n.reason})`).join(', ')}`);
+    parts.push(`not reviewed: ${unreviewed.map((n) => `${n.repo} (${n.reason})`).join(', ')}`);
   }
   parts.push(
     complete
-      ? 'cobertura completa'
-      : 'la cobertura está incompleta: un resultado vacío no autoriza a concluir ausencia de impacto',
+      ? 'coverage is complete'
+      : 'coverage is incomplete: an empty result does not prove there is no impact',
   );
 
   return {

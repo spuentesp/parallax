@@ -28,7 +28,7 @@ describe('API contract schemas (single source of truth)', () => {
       engine: { analyzerVersion: '0.9.1' },
       coverage: {
         complete: false,
-        summary: 'cobertura incompleta',
+        summary: 'coverage is incomplete',
         scope: { reviewed: ['orders'], unreviewed: [{ repo: 'legacy', reason: 'excluded' }] },
       },
       evidence: [
@@ -72,7 +72,7 @@ describe('API contract schemas (single source of truth)', () => {
       findingCount: 3,
       inputDigest: 'sha256_abc',
       coverageComplete: false,
-      coverageSummary: 'revisados: orders',
+      coverageSummary: 'reviewed: orders',
       createdAt: 1,
       completedAt: null,
     };

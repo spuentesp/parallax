@@ -361,7 +361,7 @@ async function main(): Promise<void> {
   check(
     'el relato de cobertura nombra reports y no autoriza a concluir ausencia de impacto',
     (excludedReport.coverage?.summary ?? '').includes('reports') &&
-      /no autoriza|incompleta/i.test(excludedReport.coverage?.summary ?? ''),
+      /does not prove|incomplete/i.test(excludedReport.coverage?.summary ?? ''),
     excludedReport.coverage?.summary,
   );
   const excludedEvents = await app.inject({
