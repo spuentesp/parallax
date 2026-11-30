@@ -199,9 +199,7 @@ export const turn = sqliteTable(
 export const serviceAnnotation = sqliteTable(
   'service_annotation',
   {
-    orgId: text('org_id')
-      .notNull()
-      .references(() => workspace.id),
+    orgId: text('org_id').notNull(),
     service: text('service').notNull(),
     annotationsJson: text('annotations_json').notNull(),
     sourceUrl: text('source_url'),
