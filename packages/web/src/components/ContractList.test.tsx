@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { LooseEndDto, TopologyEdge, TopologyNode } from '../api/hooks.js';
 import { renderWithQuery } from '../test/render.js';
@@ -106,7 +107,12 @@ describe('buildContractRows / consumerAnnotation', () => {
 describe('ContractList component', () => {
   it('renders rows with kind chip, provider and annotation badge; filters by kind and query', async () => {
     renderWithQuery(
-      <ContractList nodes={NODES} edges={EDGES} looseEnds={[loose(['graphql:query:checkout'])]} />,
+      <ContractList
+        workspaceId="ws"
+        nodes={NODES}
+        edges={EDGES}
+        looseEnds={[loose(['graphql:query:checkout'])]}
+      />,
     );
     const list = await screen.findByTestId('contract-list');
     expect(within(list).getByText('graphql:query:checkout')).toBeTruthy();
@@ -123,10 +129,32 @@ describe('ContractList component', () => {
 
   it('applies the contract-kind filter from the page filter bar', async () => {
     renderWithQuery(
-      <ContractList nodes={NODES} edges={EDGES} looseEnds={[]} kindFilter="graphql" />,
+      <ContractList
+        workspaceId="ws"
+        nodes={NODES}
+        edges={EDGES}
+        looseEnds={[]}
+        kindFilter="graphql"
+      />,
     );
     const list = await screen.findByTestId('contract-list');
     expect(within(list).queryByText('table checkout_checkout')).toBeNull();
     expect(within(list).getByText('graphql:query:checkout')).toBeTruthy();
+  });
+
+  it('opens the contract page from its row', () => {
+    const qnx = {
+      ...n('ep:gpio', 'endpoint', 'svc:core', 'topic:qnx//dev/gpio'),
+      meta: { service: 'rpi-gpio' },
+    };
+    renderWithQuery(
+      <MemoryRouter>
+        <ContractList workspaceId="ws_rpi" nodes={[...NODES, qnx]} edges={[]} looseEnds={[]} />
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole('link', { name: 'topic:qnx//dev/gpio' });
+    expect(link.getAttribute('href')).toBe(
+      '/orgs/ws_rpi/contracts/detail?key=topic%3Aqnx%2F%2Fdev%2Fgpio&service=rpi-gpio',
+    );
   });
 });

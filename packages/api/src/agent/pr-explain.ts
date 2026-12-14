@@ -126,7 +126,7 @@ export function buildFindings(changes: readonly unknown[]): PrFinding[] {
 const QNX_NOTE =
   'A client sends the message and the server reads it. QNX copies it between them as raw memory (there is no shared memory here), so field order and C type are the contract: inserting a field moves every later one, and the old clients still compile. Every send site above is bound to its path by the engine; the class says how sure the breakage is, not whether the client is known. A "conditional" layout depends on build flags. Use each "meaning" line as written.';
 
-const QNX_MEANING: Record<QnxChange['change'], string> = {
+const QNX_MEANING: Partial<Record<string, string>> = {
   LayoutChanged:
     'these clients include the same header as the server, so rebuilding them fixes them. They break only if an old build runs against the new server, which the engine cannot know.',
   DefinitionMismatch:
@@ -135,9 +135,10 @@ const QNX_MEANING: Record<QnxChange['change'], string> = {
 
 function describeQnx(q: QnxChange): string[] {
   const sites = q.sites.map((s) => `${s.repo}/${s.path}:${s.line}`).join(', ');
+  const meaning = QNX_MEANING[q.change];
   return [
     `    ${q.change}: ${q.struct} (${q.header})${q.conditional ? ' | conditional' : ''}`,
-    `    meaning: ${QNX_MEANING[q.change]}`,
+    ...(meaning ? [`    meaning: ${meaning}`] : []),
     `    field order before: ${q.fields_old.join(', ') || 'none'}`,
     `    field order after: ${q.fields_new.join(', ') || 'none'}`,
     `    send sites: ${sites || 'none recorded'}`,

@@ -64,6 +64,7 @@ export function Contracts(): React.ReactElement {
         {topo?.error && <p className="text-xs text-warning mt-2">LAIN error: {topo.error}</p>}
         <div className="mt-3">
           <ContractList
+            workspaceId={id ?? ''}
             nodes={topo?.topology?.nodes ?? []}
             edges={topo?.topology?.edges ?? []}
             looseEnds={looseEnds.data?.items}

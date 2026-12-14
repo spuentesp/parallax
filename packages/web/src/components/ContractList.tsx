@@ -6,6 +6,7 @@
 
 import type * as React from 'react';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { LooseEndDto, TopologyEdge, TopologyNode } from '../api/hooks.js';
 import { EdgeSwatch } from '../map/icons.js';
 
@@ -15,6 +16,8 @@ export interface ContractRow {
   kind: string | null;
   provider: string | null;
   providerId: string | null;
+  /** Id del servicio en el motor: con él y la clave se abre la página del contrato. */
+  service: string | null;
   repo: string | null;
   /** Consumidores distintos unidos por análisis estático. */
   consumers: number;
@@ -98,6 +101,7 @@ export function buildContractRows(
       kind: contractKind(n.label),
       provider: provider?.label ?? null,
       providerId: provider?.id ?? null,
+      service: typeof n.meta?.service === 'string' ? n.meta.service : null,
       repo: repo?.label ?? null,
       consumers,
       inferred,
@@ -124,11 +128,13 @@ export function consumerAnnotation(r: ContractRow): string {
 }
 
 export function ContractList({
+  workspaceId,
   nodes,
   edges,
   looseEnds,
   kindFilter,
 }: {
+  workspaceId: string;
   nodes: TopologyNode[];
   edges: TopologyEdge[];
   looseEnds: readonly LooseEndDto[] | undefined;
@@ -167,7 +173,16 @@ export function ContractList({
               </span>
               <div className="min-w-0 flex-1">
                 <div className="truncate font-mono text-[13px]" title={r.label}>
-                  {r.label}
+                  {r.service ? (
+                    <Link
+                      to={`/orgs/${workspaceId}/contracts/detail?${new URLSearchParams({ key: r.label, service: r.service })}`}
+                      className="hover:text-accent hover:underline"
+                    >
+                      {r.label}
+                    </Link>
+                  ) : (
+                    r.label
+                  )}
                 </div>
                 <div className="text-[11px] text-muted truncate">
                   {r.provider ?? '—'}

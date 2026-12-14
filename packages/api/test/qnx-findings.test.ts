@@ -54,6 +54,13 @@ describe('QNX findings', () => {
     );
   });
 
+  it('gives no meaning to a kind of change it does not know', () => {
+    const newer = { ...CHANGE, qnx: { ...CHANGE.qnx, change: 'PathRenamed' } };
+    const block = renderFindingsBlock(buildFindings([newer]), { complete: true });
+    expect(block).toContain('PathRenamed: sensor_msg_t');
+    expect(block).not.toContain('undefined');
+  });
+
   it('ignores a malformed qnx object instead of failing the report', () => {
     const block = renderFindingsBlock(buildFindings([{ ...CHANGE, qnx: { change: 3 } }]), {});
     expect(block).toContain('FieldTypeChanged');

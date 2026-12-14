@@ -454,6 +454,7 @@ export async function investigate(raw: InvestigateOptions): Promise<Investigatio
     maxToolCalls: budget.maxToolCalls,
     ...(opts.docs ? { docs: opts.docs } : {}),
     ...(opts.web ? { web: opts.web } : {}),
+    qnx: !opts.pr && classifyQuestion(opts.question) === 'qnx',
     ...(opts.maxResultChars !== undefined ? { maxResultChars: opts.maxResultChars } : {}),
   });
   // Methods the engine could not compare are not findings: they are reported on their own line.
@@ -491,6 +492,11 @@ export async function investigate(raw: InvestigateOptions): Promise<Investigatio
     ? `Documentation files in the repositories that may cover this (read the best one with get_code_snippet before answering a why / convention / decision question, and cite it):\n${docLines}`
     : '';
 
+  const qnxLines = opts.pr ? '' : await dispatcher.qnxFor(opts.question);
+  const qnxBlock = qnxLines
+    ? `QNX facts for this question, read from the engine just now (complete and citable: answer from them, do not search for the same facts again):\n${qnxLines}`
+    : '';
+
   // ── El relevo, fase 1: el planificador dice qué leer ─────────────────────
   // Si el plan falla o no sirve, el trabajador corre igual: la investigación no
   // depende del plan. Lo que no se hace es fingir que hubo plan.
@@ -504,6 +510,7 @@ export async function investigate(raw: InvestigateOptions): Promise<Investigatio
             content: [
               mapBlock,
               docsBlock,
+              qnxBlock,
               `Read-only tools available: ${dispatcher
                 .toolSpecs()
                 .map((t) => t.function.name)
@@ -551,7 +558,9 @@ export async function investigate(raw: InvestigateOptions): Promise<Investigatio
     }
   }
 
-  const contextBlocks = [mapBlock, docsBlock, opts.history?.context ?? ''].filter(Boolean);
+  const contextBlocks = [mapBlock, docsBlock, qnxBlock, opts.history?.context ?? ''].filter(
+    Boolean,
+  );
   if (plan) contextBlocks.push(planBlock(plan));
   // El nombre de la pregunta casó con varios contratos: se le dan todos, con el
   // servicio de cada uno, para que no elija uno en silencio.

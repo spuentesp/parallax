@@ -54,6 +54,7 @@ export const QnxHubSchema = z.object({
   ),
   clients: z.array(
     z.object({
+      id: z.string().optional(),
       repo: z.string(),
       path: z.string(),
       line: z.number(),

@@ -22,7 +22,7 @@ const RULES: ReadonlyArray<readonly [QuestionType, RegExp]> = [
   // Nombres propios de QNX: ganan a todo lo demás, porque cambian qué cuenta como ruptura.
   [
     'qnx',
-    /\b(qnx|resource managers?|resmgr\w*|MsgSend\w*|MsgReceive\w*|name_(open|attach)|mkifs|waitfor)\b|\/dev\/[\w/-]+/i,
+    /\b(qnx|resource managers?|resmgr\w*|MsgSend\w*|MsgReceive\w*|name_(open|attach)|mkifs|waitfor|\w+_msg_t)\b|\/dev\/[\w/-]+/i,
   ],
   [
     'blast',
@@ -94,10 +94,8 @@ Q: "Where is the discount applied to an order?"
   qnx: `Example (QNX message passing):
 Q: "What breaks if we add a field to the /dev/pump message?"
 Facts: a server registers a path and owns the message struct; clients open the path and send to it. Messages are copied as raw memory, so field order is the layout: a field added in the middle moves every later one, and old clients still compile. A waitfor line in a buildfile is a startup dependency, not a message.
-1. consumers_of(service=<server>, endpoint_contains="/dev/pump") -> which repos open the path and which send.
-2. find_symbol(<struct>) -> its definition; look for a second copy in a client repo, which a rebuild does not fix.
-3. list_unresolved -> paths built at run time, which may be more clients.
-4. submit_answer: each send site at path:line (location claim) and the server relation. An open alone does not prove a message is sent.`,
+1. Use the QNX facts given with the question. If there are none: qnx_message_map(path_prefix="/dev/pump"), or (struct="pump_msg_t") when the question names the struct -> servers, fields in order, and the send sites: rebuild_fixes and rebuild_does_not_fix (those have their own copy of the struct).
+2. Stop reading and submit_answer: say how many sites a rebuild fixes and which copy must be edited first. One location claim per file (repo, path, its first line, contains = a name on that line such as MsgSend) and one relation claim per client service. An open or a waitfor does not prove a message is sent.`,
   relation: `Example (who consumes whom):
 Q: "Does the dashboard consume the product query of the API?"
 1. consumers_of(service=<api>, consumer=<dashboard>, endpoint_contains="product").
