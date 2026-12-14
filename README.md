@@ -62,13 +62,13 @@ On QNX, processes talk by copying C structs as raw memory, so a field inserted i
 breaks clients that keep the old layout. They still compile, and unless the server checks the
 message size, it reads wrong values with no error. Parallax shows the servers, their
 clients in every repository and the message layout, and reports which clients a change breaks. The
-analysis is done by [lain](https://github.com/spuentesp/lain#qnx-message-passing), which checks it
+analysis is done by [lain](https://github.com/spuentesp/lain/tree/dev#qnx-message-passing), which checks it
 against QNX SDP 8.0 in QEMU (x86_64, `qcc`).
 
 You need Node 24.21+, pnpm, git and Rust. No Docker, root, QNX licence or GitHub token.
 
 ```bash
-git clone https://github.com/spuentesp/lain.git ../lain
+git clone -b dev https://github.com/spuentesp/lain.git ../lain
 (cd ../lain && cargo build --release --bin lain)
 pnpm install && pnpm build
 LAIN_REPO=../lain pnpm demo:qnx

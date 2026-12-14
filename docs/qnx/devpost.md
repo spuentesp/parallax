@@ -86,6 +86,8 @@ hackathons. Neither had any QNX support. All of the QNX work was done in the sub
 
 ## Reviewer guide
 
+The Lain files are on its `dev` branch.
+
 | What to check | Where |
 |---|---|
 | QNX call patterns | Lain: `src/server/sensors/patterns/frameworks.yaml`, `src/server/sensors/qnx_c.rs` |
@@ -102,7 +104,7 @@ hackathons. Neither had any QNX support. All of the QNX work was done in the sub
 **The demo.** It needs Node 24.21+, pnpm, git and Rust, and no QNX licence:
 
 ```bash
-git clone https://github.com/spuentesp/lain.git
+git clone -b dev https://github.com/spuentesp/lain.git
 git clone https://github.com/spuentesp/parallax.git
 (cd lain && cargo build --release --bin lain)
 cd parallax
@@ -173,6 +175,6 @@ NVIDIA Nemotron, Nebius Token Factory
 
 ## Links
 
-- Lain: https://github.com/spuentesp/lain (MIT)
+- Lain: https://github.com/spuentesp/lain/tree/dev (MIT; the QNX work is on `dev`)
 - Parallax: https://github.com/spuentesp/parallax (MIT)
 - Video: `<YouTube link>`
