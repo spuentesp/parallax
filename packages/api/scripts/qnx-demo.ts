@@ -19,15 +19,17 @@ import { waitForIndexedRepos } from './lain-readiness.js';
 
 const API_DIR = resolve(import.meta.dirname, '..');
 const ROOT = resolve(API_DIR, '../..');
-const LAIN_REPO = process.env.LAIN_REPO;
-if (!LAIN_REPO) throw new Error('Set LAIN_REPO to a Lain checkout');
-const LAIN_BIN = resolve(process.env.LAIN_BIN ?? join(LAIN_REPO, 'target/release/lain'));
+if (!process.env.LAIN_REPO) throw new Error('Set LAIN_REPO to a Lain checkout');
+// pnpm runs this from packages/api; relative paths are from where the command was typed.
+const fromShell = (path: string) => resolve(process.env.INIT_CWD ?? process.cwd(), path);
+const LAIN_REPO = fromShell(process.env.LAIN_REPO);
+const LAIN_BIN = fromShell(process.env.LAIN_BIN ?? join(LAIN_REPO, 'target/release/lain'));
 if (!existsSync(LAIN_BIN)) {
   throw new Error(`${LAIN_BIN} not found: run cargo build --release --bin lain in ${LAIN_REPO}`);
 }
 const WEB = join(ROOT, 'packages/web/dist');
 if (!existsSync(join(WEB, 'index.html'))) throw new Error('No web bundle: run pnpm build first');
-const WORK = resolve(process.env.QNX_DEMO_DIR ?? join(ROOT, '.tmp/qnx-demo'));
+const WORK = fromShell(process.env.QNX_DEMO_DIR ?? join(ROOT, '.tmp/qnx-demo'));
 const PORT = Number(process.env.PORT ?? 8080);
 
 const QNX = 'https://gitlab.com/qnx/projects';
