@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createDispatcher } from '../src/agent/dispatcher.js';
-import type { ToolCall } from '../src/agent/nemotron.js';
+import { investigate } from '../src/agent/investigator.js';
+import type { NemotronResponse, ToolCall } from '../src/agent/nemotron.js';
 import { classifyQuestion } from '../src/agent/playbooks.js';
 import { qnxArgsIn } from '../src/agent/qnx-map.js';
 import { createLainMock } from '../src/lain-adapter/mock.js';
@@ -72,8 +73,52 @@ describe('qnx_message_map', () => {
     expect(text).toMatch(/A rebuild fixes 1 send site: brake-client\/src\/main\.c:18/);
     expect(text).toMatch(/does NOT fix 1 send site: telemetry-client\/src\/main\.c:16/);
     expect(text).toContain('telemetry-client/include/telemetry_msg.h');
+    // Cada grupo en su propia viñeta, y una sola línea por tipo de sitio y path (aquí, dos).
+    expect(text).toMatch(/^ {2}- A rebuild fixes/m);
+    expect(text.match(/Only opens the path/g)).toHaveLength(2);
     expect(d.deliveredEvidence().length).toBeGreaterThan(0);
     expect(d.toolUsed('qnx_message_map')).toBe(true);
+  });
+
+  const ask = (answer: string) =>
+    investigate({
+      question: 'What breaks if I add a field to sensor_msg_t?',
+      lain,
+      model: {
+        complete: async (): Promise<NemotronResponse> => ({
+          content: null,
+          finishReason: 'tool_calls',
+          usage: { promptTokens: 1, completionTokens: 1 },
+          model: 'f',
+          latencyMs: 1,
+          toolCalls: [
+            {
+              id: 's',
+              type: 'function',
+              function: { name: 'submit_answer', arguments: JSON.stringify({ answer }) },
+            },
+          ],
+        }),
+      },
+      view: 'live',
+      budget: { maxToolCalls: 8, maxModelMs: 30_000 },
+    });
+
+  // Medido: la misma pregunta daba una respuesta completa, una a medias o una sin citas.
+  it('shows the engine facts first, whatever the model writes, and cites them', async () => {
+    const result = await ask('The telemetry client keeps its own copy of the struct.');
+    expect(result.answer).toMatch(/^\*\*What the engine found\*\*\n/);
+    expect(result.answer).toContain('telemetry-client/src/main.c:16');
+    expect(result.answer).toMatch(/\*\*Explanation\*\*\n\nThe telemetry client/);
+    expect(result.answer).not.toContain('[ev:');
+    expect(result.citations.accepted.length).toBeGreaterThan(0);
+    expect(result.explanationStatus).toBe('available');
+  });
+
+  it('leaves out filler such as "Not ready"', async () => {
+    const result = await ask('Not ready');
+    expect(result.answer).toContain('telemetry-client/src/main.c:16');
+    expect(result.answer).not.toMatch(/Explanation|Not ready/);
   });
 
   it('keeps to the path the question names', async () => {

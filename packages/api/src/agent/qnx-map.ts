@@ -118,24 +118,28 @@ export function describeQnxMap(map: QnxMapSummary): string {
     for (const m of p.messages) {
       lines.push(`- ${m.struct} on ${p.path}, defined in ${m.header}: ${m.fields.join(', ')}.`);
       if (m.rebuild_fixes.length)
-        lines.push(`  A rebuild fixes ${sends(m.rebuild_fixes)}: ${places(m.rebuild_fixes)}.`);
+        lines.push(`  - A rebuild fixes ${sends(m.rebuild_fixes)}: ${places(m.rebuild_fixes)}.`);
       if (m.rebuild_does_not_fix.length)
         lines.push(
-          `  A rebuild alone does NOT fix ${sends(m.rebuild_does_not_fix)}: ${places(m.rebuild_does_not_fix)}. They use their own copy of the struct, which must be edited first: ${m.own_copies.join(', ')}.`,
+          `  - A rebuild alone does NOT fix ${sends(m.rebuild_does_not_fix)}: ${places(m.rebuild_does_not_fix)}. They use their own copy of the struct, which must be edited first: ${m.own_copies.join(', ')}.`,
         );
       if (m.definition_unknown.length)
         lines.push(
-          `  Definition unknown for ${sends(m.definition_unknown)}: ${places(m.definition_unknown)}.`,
+          `  - Definition unknown for ${sends(m.definition_unknown)}: ${places(m.definition_unknown)}.`,
         );
     }
-    const labels: Record<string, string> = {
-      connect: 'opens the path, which alone sends nothing',
-      waitfor: 'a startup script only waits for the path and sends nothing',
-      send: 'sends a message whose struct is unknown',
+    const labels = {
+      send: 'Sends a message whose struct is unknown',
+      connect: 'Only opens the path, which alone sends nothing',
+      waitfor: 'A startup script only waits for the path and sends nothing',
     };
-    for (const s of p.other_sites) lines.push(`- ${labels[s.kind] ?? s.kind}: ${places([s])}.`);
+    for (const [kind, label] of Object.entries(labels)) {
+      const sites = p.other_sites.filter((s) => s.kind === kind);
+      if (sites.length) lines.push(`- ${label}: ${places(sites)}.`);
+    }
   }
   lines.push(
+    '',
     `${count(map.unresolved_calls, 'call')} in the workspace could not be resolved, so there may be more clients. The map does not say whether a server checks the message size: an old client is either rejected or read wrongly.`,
   );
   return lines.join('\n');

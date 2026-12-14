@@ -45,7 +45,7 @@ On the public repositories behind QNX's Raspberry Pi image, it finds 4 servers a
 `hardware-component-samples` keeps its own copy of the GPIO header. If `rpi-gpio` inserts a field into
 `rpi_gpio_msg_t`, 6 send sites there break even after a rebuild, until that copy is updated too (this
 server checks the size and rejects the old messages). Another 9, in `rpi-gpio`, need only a rebuild. It
-also lists 15 calls it could not resolve. The field change is our example; QNX has not made it.
+also lists 15 QNX calls it could not resolve. The field change is our example; QNX has not made it.
 
 ## Checked on QNX 8.0
 

@@ -494,7 +494,7 @@ export async function investigate(raw: InvestigateOptions): Promise<Investigatio
 
   const qnxLines = opts.pr ? '' : await dispatcher.qnxFor(opts.question);
   const qnxBlock = qnxLines
-    ? `QNX facts for this question, read from the engine just now (complete and citable: answer from them, do not search for the same facts again):\n${qnxLines}`
+    ? `QNX facts for this question, read from the engine just now (complete and citable: the person sees them above your answer, so do not repeat them or search for them again. In a few sentences, say what they mean for the question):\n${qnxLines}`
     : '';
 
   // ── El relevo, fase 1: el planificador dice qué leer ─────────────────────
@@ -1203,9 +1203,24 @@ export async function investigate(raw: InvestigateOptions): Promise<Investigatio
   // con las clases del motor y de donde se extraen las citas.
   const modelText = prResult ? prResult.modelText : answer;
 
+  // En una pregunta QNX el motor ya tiene la respuesta exacta: va primero y con sus
+  // propias citas, como en modo PR. El modelo sólo la explica.
+  if (qnxLines && answer != null) {
+    const facts = qnxLines.replace(/ \[ev:[^\]]*\]/g, '');
+    // Tres o cuatro palabras ("Not ready") son un relleno, no una explicación.
+    const explanation = answer.length < 30 ? '' : `\n\n**Explanation**\n\n${answer}`;
+    answer = `**What the engine found**\n\n${facts}${explanation}`;
+  }
+
   const checkedCitations =
     modelText != null
-      ? await validateCitations(opts.lain, view, modelText, dispatcher, opts.pr?.baseView)
+      ? await validateCitations(
+          opts.lain,
+          view,
+          [qnxLines, modelText].filter(Boolean).join('\n'),
+          dispatcher,
+          opts.pr?.baseView,
+        )
       : { accepted: [], receipts: [], rejected: [] };
   const citations = prResult
     ? {
