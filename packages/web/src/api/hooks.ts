@@ -4,6 +4,7 @@ import type {
   AssessmentSummary,
   ContractApplyBody,
   ContractApplyResult,
+  QnxHub,
   TraceFlowBody,
 } from '@parallax/shared/domain';
 import type { TraceFlowResponse } from '@parallax/shared/lain';
@@ -1133,6 +1134,7 @@ export interface ContractDetailDto {
   providers: Array<ContractSiteDto & { symbol: string | null }>;
   schemas: Array<{ direction: string; fields: ContractFieldDto[] }>;
   consumers: ContractConsumerDto[];
+  qnx?: QnxHub;
 }
 
 export function useContractDetail(

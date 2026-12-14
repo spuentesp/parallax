@@ -440,6 +440,26 @@ describe('AssessmentWorker', () => {
     expect(coverage.missing?.some((m) => m.includes('diff_contracts truncated'))).toBe(true);
   });
 
+  // El diff sabe qué cambió: una llamada sin resolver puede ir justo a ese contrato.
+  it.each([
+    [false, false],
+    [true, true],
+  ])('the coverage is complete only if the diff says so too (%s)', async (inDiff, expected) => {
+    const base = createLainMock();
+    const lain: LainAdapter = {
+      ...base,
+      getCoverage: async () => ({ complete: true }) as never,
+      diffContracts: async (args) => ({
+        ...(await base.diffContracts(args)),
+        coverage: { complete: inDiff } as never,
+      }),
+    };
+    const own = new AssessmentWorker(db, { getLain: async () => lain });
+    const { assessment } = await own.create(resolved('org_demo', SHAS.ordersBase, SHAS.ordersS1));
+    const final = await own.run(assessment.id);
+    expect(JSON.parse(final.coverageJson ?? '{}').complete).toBe(expected);
+  });
+
   it('a persistent analyzer_mismatch fails the assessment instead of looping', async () => {
     const base = createLainMock();
     const adapter: LainAdapter = {

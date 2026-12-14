@@ -61,7 +61,7 @@ import type {
 import { type CodeTool, isCodeTool } from '../agent/code-tools.js';
 import { LainCallError } from './errors.js';
 import { isProductCodeTool, type ProductCodeTool } from './product-tools.js';
-import type { LainAdapter } from './types.js';
+import type { LainAdapter, QnxMapArgs } from './types.js';
 
 export interface LainClientConfig {
   readonly lainUrl: string;
@@ -403,6 +403,10 @@ export class RealLainAdapter implements LainAdapter {
       'get_contract',
       req as unknown as Record<string, unknown>,
     );
+  }
+
+  async getQnxIpcMap(req: QnxMapArgs): Promise<{ hubs?: unknown[]; unresolved?: unknown[] }> {
+    return this.call('get_qnx_ipc_map', { ...req });
   }
 
   async listUnresolved(req: ListUnresolvedArgs): Promise<ListUnresolvedResponse> {

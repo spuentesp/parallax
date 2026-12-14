@@ -13,11 +13,17 @@ export type QuestionType =
   | 'trace'
   | 'locate'
   | 'relation'
+  | 'qnx'
   | 'other';
 
 // El orden importa: lo más específico primero. "what breaks if I change X" es radio de
 // impacto aunque contenga "where"; "what is Django's X" es orientación aunque diga "how".
 const RULES: ReadonlyArray<readonly [QuestionType, RegExp]> = [
+  // Nombres propios de QNX: ganan a todo lo demás, porque cambian qué cuenta como ruptura.
+  [
+    'qnx',
+    /\b(qnx|resource managers?|resmgr\w*|MsgSend\w*|MsgReceive\w*|name_(open|attach)|mkifs|waitfor|\w+_msg_t)\b|\/dev\/[\w/-]+/i,
+  ],
   [
     'blast',
     /\b(blast[- ]radius|what (would|will|could|might|does|do) .{0,30}(break|affect|impact)|who (is|would be|are) affected|downstream|if (i|we) (change|remove|rename|delete|drop|modify))\b/i,
@@ -85,6 +91,11 @@ Q: "Where is the discount applied to an order?"
 2. find_symbol(<best name>) -> exact definition.
 3. get_context(symbol) -> callers and callees if the question asks how it is reached.
 4. submit_answer: path:line for each place, each as a location claim whose "contains" is a name literally on that line.`,
+  qnx: `Example (QNX message passing):
+Q: "What breaks if we add a field to the /dev/pump message?"
+Facts: a server registers a path and owns the message struct; clients open the path and send to it. Messages are copied as raw memory, so field order is the layout: a field added in the middle moves every later one, and old clients still compile. A waitfor line in a buildfile is a startup dependency, not a message.
+1. Use the QNX facts given with the question. If there are none: qnx_message_map(path_prefix="/dev/pump"), or (struct="pump_msg_t") when the question names the struct -> servers, fields in order, and the send sites: rebuild_fixes and rebuild_does_not_fix (those have their own copy of the struct).
+2. Stop reading and submit_answer: say how many sites a rebuild fixes and which copy must be edited first. One location claim per file (repo, path, its first line, contains = a name on that line such as MsgSend) and one relation claim per client service. An open or a waitfor does not prove a message is sent.`,
   relation: `Example (who consumes whom):
 Q: "Does the dashboard consume the product query of the API?"
 1. consumers_of(service=<api>, consumer=<dashboard>, endpoint_contains="product").

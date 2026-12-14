@@ -33,6 +33,7 @@ import type { DocHit, WebDoc } from '../docs/index.js';
 import type { LainAdapter } from '../lain-adapter/types.js';
 import { CODE_TOOL_ARGS, CODE_TOOL_DESCRIPTIONS, CODE_TOOLS, type CodeTool } from './code-tools.js';
 import type { ToolCall, ToolSpec } from './nemotron.js';
+import { describeQnxMap, type QnxMapSummary, qnxArgsIn, summarizeQnxMap } from './qnx-map.js';
 import { scrubQuery, type WebPage, type WebSearch } from './web-search.js';
 
 export const DISPATCHER_TOOLS = [
@@ -51,6 +52,7 @@ export const DISPATCHER_TOOLS = [
   'list_unresolved',
   'get_coverage',
   'web_search',
+  'qnx_message_map',
 ] as const;
 
 // Contratos + código: lo que el investigador puede pedir a LAIN (sólo lectura).
@@ -99,6 +101,14 @@ const ModelArgsSchemas = {
       limit: z.number().int().min(1).max(8).optional(),
     })
     .strict(),
+  qnx_message_map: z
+    .object({
+      /** Sólo paths cuyo mensaje es este struct. */
+      struct: z.string().min(1).optional(),
+      /** Sólo paths que empiezan así, p. ej. "/dev/gpio". */
+      path_prefix: z.string().min(1).optional(),
+    })
+    .strict(),
   ...CODE_TOOL_ARGS,
 } as const;
 
@@ -128,6 +138,8 @@ const TOOL_DESCRIPTIONS: Record<DispatcherTool, string> = {
     'What the view reviewed and what it could not: coverage.complete and scope (reviewed/unreviewed).',
   web_search:
     "Search the WEB (official documentation first) for a general or technical question about a public library, framework, protocol or standard: what it is, how it works, what its docs recommend. Not for this workspace's own code or services (use the code tools and find_docs): internal names are stripped from the query before it leaves. Read-only; 2 calls per question at most.",
+  qnx_message_map:
+    'QNX message passing: for each namespace path, its server, the struct clients send with its fields in order, and every send site, split into the ones a rebuild fixes and the ones with their own copy of the struct. Call this FIRST for any question about a QNX path, message or struct; one call usually answers it.',
   ...CODE_TOOL_DESCRIPTIONS,
 };
 
@@ -198,6 +210,8 @@ export interface DispatcherConfig {
   caps?: Partial<Record<DispatcherTool, number>>;
   /** Índice local de la documentación: si está, `find_docs` y las pistas salen de él y no del motor. */
   docs?: DocSearch;
+  /** La pregunta es de QNX: sin esto `qnx_message_map` no se ofrece ni se acepta. */
+  qnx?: boolean;
   /**
    * Búsqueda web: sin ella `web_search` no se ofrece ni se acepta. `ingest` guarda lo que el
    * modelo va a ver en el índice de documentación, para que una cita se compruebe contra ello.
@@ -257,6 +271,7 @@ export class LainDispatcher {
   private readonly caps: Partial<Record<DispatcherTool, number>>;
   private readonly docs: DocSearch | null;
   private readonly web: DispatcherConfig['web'] | null;
+  private readonly qnx: boolean;
   private readonly seenCalls = new Map<string, string>();
   private budgetRefusals = 0;
   private readonly receiptLog: Receipt[] = [];
@@ -282,12 +297,13 @@ export class LainDispatcher {
     this.caps = cfg.caps ?? {};
     this.docs = cfg.docs ?? null;
     this.web = cfg.web ?? null;
+    this.qnx = cfg.qnx ?? false;
   }
 
   // Specs que ven el modelo: exactamente el conjunto de lectura, sin snapshot.
   // Esta lista es la prueba de que no se amplían permisos (P07).
   toolSpecs(): ToolSpec[] {
-    return ALL_TOOLS.filter((name) => name !== 'web_search' || this.web).map((name) => ({
+    return ALL_TOOLS.filter((name) => this.offers(name)).map((name) => ({
       type: 'function',
       function: {
         name,
@@ -295,6 +311,11 @@ export class LainDispatcher {
         parameters: z.toJSONSchema(ModelArgsSchemas[name]),
       },
     }));
+  }
+
+  private offers(tool: DispatcherTool): boolean {
+    if (tool === 'web_search') return Boolean(this.web);
+    return tool !== 'qnx_message_map' || this.qnx;
   }
 
   budgetUse(): DispatcherBudgetUse {
@@ -413,7 +434,7 @@ export class LainDispatcher {
       };
     }
 
-    if (!isDispatcherTool(tool) || (tool === 'web_search' && !this.web)) {
+    if (!isDispatcherTool(tool) || !this.offers(tool)) {
       return {
         ok: false,
         tool,
@@ -568,6 +589,14 @@ export class LainDispatcher {
         return this.lain.listUnresolved({ ...(args as object), snapshot } as never);
       case 'get_coverage':
         return this.lain.getCoverage({ ...(args as object), snapshot } as never);
+      case 'qnx_message_map': {
+        const { struct, path_prefix } = args as { struct?: string; path_prefix?: string };
+        const map = await this.lain.getQnxIpcMap({
+          snapshot,
+          ...(path_prefix ? { path_prefix } : {}),
+        });
+        return summarizeQnxMap(map, struct);
+      }
       case 'find_docs':
         return this.findDocs(args as { query: string; repo?: string; limit?: number });
       case 'web_search':
@@ -582,6 +611,22 @@ export class LainDispatcher {
         });
       }
     }
+  }
+
+  /**
+   * El mapa QNX de lo que nombra la pregunta, leído antes de empezar: medido, el modelo no
+   * llamaba a la herramienta y agotaba el tiempo buscando. Cuenta como una lectura más.
+   */
+  async qnxFor(question: string): Promise<string> {
+    if (!this.qnx) return '';
+    const r = await this.execute({
+      id: 'qnx-map',
+      type: 'function',
+      function: { name: 'qnx_message_map', arguments: JSON.stringify(qnxArgsIn(question)) },
+    });
+    if (!r.ok || r.truncated) return '';
+    const map = r.data as QnxMapSummary;
+    return map.paths.length > 0 ? describeQnxMap(map) : '';
   }
 
   /**

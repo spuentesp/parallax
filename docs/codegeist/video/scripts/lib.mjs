@@ -6,7 +6,8 @@ import { execFileSync } from 'node:child_process';
 import { chromium } from '../../../../packages/web/node_modules/playwright/index.mjs';
 
 export const SITE = 'https://one-atlas-bhik.atlassian.net';
-export const OUT = path.resolve(import.meta.dirname, '../out/clips');
+// VIDEO_DIR: another video's directory (docs/qnx/video); CHROMIUM: a browser other than Playwright's.
+export const OUT = path.resolve(process.env.VIDEO_DIR ?? path.join(import.meta.dirname, '..'), 'out/clips');
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const CURSOR = `
@@ -25,7 +26,7 @@ const CURSOR = `
 
 export async function startScene(name, { storageState } = {}) {
   fs.mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
   const ctx = await browser.newContext({
     storageState,
     viewport: { width: 1280, height: 720 },

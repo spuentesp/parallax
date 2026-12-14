@@ -522,6 +522,11 @@ export class AssessmentWorker {
         // El adaptador ya trae el `data` del motor; lo tratamos como la
         // superficie loosely tipada que presentCoverage consume.
         coverageRaw = (await lain.getCoverage({ snapshot: head })) as unknown as LainCoverage;
+        // La cobertura general no sabe qué cambió. El diff sí: una llamada sin resolver
+        // que pueda ir a un contrato cambiado deja abierta la lista de afectados.
+        if ((diff.coverage as LainCoverage | undefined)?.complete === false) {
+          coverageRaw = { ...coverageRaw, complete: false };
+        }
       } catch (e) {
         gaps.push(`get_coverage failed: ${describeError(e)}`);
         coverageRaw = (diff.coverage as LainCoverage | undefined) ?? { complete: false };

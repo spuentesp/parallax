@@ -3,10 +3,10 @@
 Trims to the clip's 'start'/'end' marks, drops every cutN_from..cutN_to span (loading waits),
 then retimes the video to the narration's length plus a short tail.
 Usage: fit.py <scene-number>  ->  out/fitted/scene-N.mp4"""
-import json, subprocess, sys
+import json, os, subprocess, sys
 from pathlib import Path
 n = sys.argv[1]
-out = Path(__file__).resolve().parent.parent / "out"
+out = Path(os.environ.get("VIDEO_DIR") or Path(__file__).resolve().parent.parent) / "out"
 clip, voice = out / "clips" / f"scene-{n}.mp4", out / "audio" / f"scene-{n}.mp3"
 marks = json.loads((out / "clips" / f"scene-{n}.json").read_text())
 cuts = sorted((marks[k], marks[k.replace("_from", "_to")]) for k in marks if k.startswith("cut") and k.endswith("_from"))

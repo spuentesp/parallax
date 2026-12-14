@@ -28,6 +28,7 @@ import type {
   GetSnapshotArgs,
   GetSnapshotResponse,
   LainTextResponse,
+  LainView,
   ListContractsArgs,
   ListContractsResponse,
   ListServiceRefsArgs,
@@ -61,6 +62,11 @@ import type { ProductCodeTool } from './product-tools.js';
 // del schema publicado por Lain. Las 16 del paquete contracts.
 // Las del grafo crudo (query_graph y anexas) viven en el paquete `raw`,
 // que hay que load_package antes de usarlas.
+export interface QnxMapArgs {
+  snapshot?: LainView;
+  path_prefix?: string;
+}
+
 export interface LainAdapter {
   readonly analyzerVersion: string;
   readonly apiVersion: '1';
@@ -71,6 +77,8 @@ export interface LainAdapter {
   getSnapshot(req: GetSnapshotArgs): Promise<GetSnapshotResponse>;
   listContracts(req: ListContractsArgs): Promise<ListContractsResponse>;
   getContract(req: GetContractArgs): Promise<GetContractResponse>;
+  /** Vista QNX (los hubs sin validar). Los motores anteriores no la tienen y la llamada falla. */
+  getQnxIpcMap(req: QnxMapArgs): Promise<{ hubs?: unknown[]; unresolved?: unknown[] }>;
   listUnresolved(req: ListUnresolvedArgs): Promise<ListUnresolvedResponse>;
   checkBinding(req: CheckBindingArgs): Promise<CheckBindingResponse>;
   diffContracts(req: DiffContractsArgs): Promise<DiffContractsResponse>;

@@ -1,7 +1,13 @@
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { type ContractDetailDto, contractKindOf, normalizeContract } from '../contract-detail.js';
+import {
+  type ContractDetailDto,
+  contractKindOf,
+  normalizeContract,
+  pickQnxHub,
+  qnxPathOf,
+} from '../contract-detail.js';
 import * as schema from '../db/schema.js';
 import { isLainCallError } from '../lain-adapter/errors.js';
 
@@ -46,7 +52,17 @@ export const contractDetailRoutes: FastifyPluginAsync = async (app) => {
           key,
           ...(service ? { service } : {}),
         });
-        return normalizeContract(key, service ?? null, raw);
+        const detail = normalizeContract(key, service ?? null, raw);
+        const path = qnxPathOf(key);
+        if (path === null) return detail;
+        // get_contract ordena los campos por nombre; el orden real lo da el mapa QNX. Un motor
+        // sin esa herramienta no impide ver el resto del contrato.
+        const map = await adapter.getQnxIpcMap({ path_prefix: path }).catch((e: unknown) => {
+          req.log.warn({ err: e }, 'get_qnx_ipc_map failed');
+          return {};
+        });
+        const qnx = pickQnxHub(map, path, service ?? null);
+        return qnx ? { ...detail, qnx } : detail;
       } catch (e) {
         return empty('error', isLainCallError(e) ? e.message : 'lain unreachable');
       }

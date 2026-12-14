@@ -1,3 +1,4 @@
+import type { QnxHub } from '@parallax/shared/domain';
 import type * as React from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -74,6 +75,104 @@ export function fieldRows(d: ContractDetailDto): FieldRow[] {
   return rows;
 }
 
+const BINDING: Record<string, string> = {
+  exact: 'proven',
+  internal: 'proven',
+  confirmed: 'confirmed',
+  prefix: 'inferred from the parent path',
+};
+
+const ASSOCIATION: Record<string, string> = {
+  shared: 'uses the server’s definition',
+  local_copy: 'keeps its own copy',
+  unresolved: 'definition unknown',
+};
+
+/** El mensaje QNX: structs en orden de declaración, sus copias y cada sitio cliente. */
+function QnxSections({ hub }: { hub: QnxHub }): React.ReactElement {
+  return (
+    <>
+      <section aria-label="Message layout" className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border p-3">
+          <h2 className="text-sm font-semibold">Message layout</h2>
+          <p className="text-xs text-muted">
+            QNX copies a message as raw memory. Changing, moving or removing any field affects every
+            client, even for a field nobody reads.
+          </p>
+        </div>
+        {hub.payload.length === 0 ? (
+          <p className="p-3 text-sm text-muted">
+            The engine does not know the struct sent on this path.
+          </p>
+        ) : (
+          hub.payload.map((p) => (
+            <div
+              key={`${p.defined_in}:${p.schema}`}
+              className="border-t border-border p-3 first:border-t-0"
+            >
+              <h3 className="font-mono text-sm font-semibold">{p.schema}</h3>
+              <p className="text-xs text-muted">
+                defined in <span className="font-mono">{p.defined_in}</span>
+                {p.conditional ? ' · build flags decide the real layout' : ''}
+              </p>
+              <ol className="mt-2 list-decimal pl-6 text-xs">
+                {p.fields.map((f) => (
+                  <li key={f.path}>
+                    <span className="font-mono">{f.path}</span>{' '}
+                    <span className="font-mono text-muted">{f.type}</span>
+                  </li>
+                ))}
+              </ol>
+              {p.copies.length > 0 && (
+                <p className="mt-2 text-xs text-warning">
+                  Copied in <span className="font-mono">{p.copies.join(', ')}</span>. A change here
+                  does not reach the copy.
+                </p>
+              )}
+            </div>
+          ))
+        )}
+      </section>
+
+      <section aria-label="Clients" className="rounded-xl border border-border bg-surface">
+        <h2 className="border-b border-border p-3 text-sm font-semibold">
+          Clients <span className="font-normal text-muted">({hub.clients.length} sites)</span>
+        </h2>
+        {hub.clients.length === 0 ? (
+          <p className="p-3 text-sm text-muted">
+            No bound clients. Unresolved calls and unindexed repos are outside this list.
+          </p>
+        ) : (
+          <ul>
+            {hub.clients.map((c) => (
+              <li
+                key={`${c.repo}/${c.path}:${c.line}:${c.site_kind}`}
+                className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2 first:border-t-0"
+              >
+                <span className="font-mono text-xs">
+                  {c.repo}/{c.path}:{c.line}
+                </span>
+                <span className="text-xs text-muted">
+                  {c.site_kind}
+                  {c.opens && c.opens !== hub.name ? ` on ${c.opens}` : ''}
+                  {c.struct ? ` · ${c.struct}` : ''}
+                  {c.association ? `, ${ASSOCIATION[c.association] ?? c.association}` : ''}
+                </span>
+                <span className="ml-auto">
+                  <Pill proven={c.binding !== 'prefix'}>
+                    {BINDING[c.binding] ?? c.binding}
+                    {c.binding === 'prefix' ? ` ${c.confidence.toFixed(2)}` : ''}
+                  </Pill>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
+
 export function ContractDetail(): React.ReactElement {
   const { orgId } = useParams<{ orgId: string }>();
   const [params] = useSearchParams();
@@ -99,18 +198,23 @@ export function ContractDetail(): React.ReactElement {
   }
 
   const rows = fieldRows(d);
+  const isQnx = d.key.startsWith('topic:qnx/');
   const read = rows.filter((r) => r.readers.length > 0).length;
   const unread = rows.length - read;
   const incomplete = d.consumers.some((c) => c.readsComplete === false);
   const provider = d.providers[0];
   const proven = d.consumers.filter((c) => provenanceOf(c).proven);
   const inferred = d.consumers.length - proven.length;
-  const name = d.key.split(':').slice(2).join(':') || d.key.split(':').slice(1).join(':') || d.key;
+  const name = isQnx
+    ? d.key.slice('topic:qnx/'.length)
+    : d.key.split(':').slice(2).join(':') || d.key.split(':').slice(1).join(':') || d.key;
   const consumersByRepo = new Map<string, ContractConsumerDto[]>();
   for (const c of d.consumers)
     consumersByRepo.set(c.repo, [...(consumersByRepo.get(c.repo) ?? []), c]);
   const ask = encodeURIComponent(
-    `Who consumes ${d.key}${d.service ? ` from ${d.service}` : ''}, and which of its fields does nobody read?`,
+    isQnx
+      ? `Which clients of ${d.key} break if its message struct changes?`
+      : `Who consumes ${d.key}${d.service ? ` from ${d.service}` : ''}, and which of its fields does nobody read?`,
   );
 
   return (
@@ -133,7 +237,8 @@ export function ContractDetail(): React.ReactElement {
                   d.service && d.service !== provider.repo ? ` in ${provider.repo}` : ''
                 }. `
               : ''}
-            {proven.length} proven consumer{proven.length === 1 ? '' : 's'}
+            {proven.length} proven {isQnx ? 'client' : 'consumer'}
+            {proven.length === 1 ? '' : 's'}
             {inferred > 0 ? `, ${inferred} inferred` : ''}.
           </p>
         </div>
@@ -156,8 +261,25 @@ export function ContractDetail(): React.ReactElement {
 
       <div className="grid gap-4 md:grid-cols-2">
         <section aria-label="Provider" className="rounded-xl border border-border bg-surface p-4">
-          <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">Provider</h2>
-          {provider ? (
+          <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">
+            {isQnx ? 'Server' : 'Provider'}
+          </h2>
+          {d.qnx && d.qnx.servers.length > 0 ? (
+            <ul className="space-y-1 text-sm">
+              {d.qnx.servers.map((s) => (
+                <li key={`${s.repo}/${s.path}:${s.line}`}>
+                  <div className="font-mono text-xs">
+                    {s.repo}/{s.path}:{s.line}
+                  </div>
+                  <div className="text-xs text-muted">
+                    {s.call}
+                    {s.directory ? ' · also answers for every path below this one' : ''}
+                    {s.default_path ? ' · default path, an option can change it' : ''}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : provider ? (
             <div className="space-y-1 text-sm">
               <div className="font-semibold">{d.service ?? provider.repo}</div>
               <div className="text-xs text-muted">
@@ -175,7 +297,13 @@ export function ContractDetail(): React.ReactElement {
 
         <section aria-label="Contract" className="rounded-xl border border-border bg-surface p-4">
           <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">Contract</h2>
-          {rows.length === 0 ? (
+          {isQnx ? (
+            <p className="text-sm">
+              {d.qnx
+                ? `${d.qnx.payload.length} message struct${d.qnx.payload.length === 1 ? '' : 's'} sent by ${d.qnx.clients.filter((c) => c.site_kind === 'send').length} send sites.`
+                : 'This engine version does not report the message layout.'}
+            </p>
+          ) : rows.length === 0 ? (
             <p className="text-sm text-muted">The engine has no schema for this contract.</p>
           ) : (
             <p className="text-sm">
@@ -187,41 +315,45 @@ export function ContractDetail(): React.ReactElement {
         </section>
       </div>
 
-      <section aria-label="Consumers" className="rounded-xl border border-border bg-surface">
-        <h2 className="border-b border-border p-3 text-sm font-semibold">
-          Consumers{' '}
-          <span className="font-normal text-muted">({d.consumers.length} call sites)</span>
-        </h2>
-        {d.consumers.length === 0 ? (
-          <p className="p-3 text-sm text-muted">
-            No bound consumers. Unresolved calls and unindexed repos are outside this list.
-          </p>
-        ) : (
-          <ul>
-            {[...consumersByRepo].map(([repo, cs]) => {
-              const p = cs.every((c) => provenanceOf(c).proven);
-              const first = cs[0] as ContractConsumerDto;
-              return (
-                <li
-                  key={repo}
-                  className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2 first:border-t-0"
-                >
-                  <span className="font-mono text-sm">{repo}</span>
-                  <span className="text-xs text-muted">
-                    {cs.length} call site{cs.length === 1 ? '' : 's'}
-                    {first.site ? ` · e.g. ${first.site.path}:${first.site.line}` : ''}
-                  </span>
-                  <span className="ml-auto">
-                    <Pill proven={p}>{p ? 'proven' : provenanceOf(first).label}</Pill>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      {d.qnx ? (
+        <QnxSections hub={d.qnx} />
+      ) : (
+        <section aria-label="Consumers" className="rounded-xl border border-border bg-surface">
+          <h2 className="border-b border-border p-3 text-sm font-semibold">
+            {isQnx ? 'Clients' : 'Consumers'}{' '}
+            <span className="font-normal text-muted">({d.consumers.length} call sites)</span>
+          </h2>
+          {d.consumers.length === 0 ? (
+            <p className="p-3 text-sm text-muted">
+              No bound consumers. Unresolved calls and unindexed repos are outside this list.
+            </p>
+          ) : (
+            <ul>
+              {[...consumersByRepo].map(([repo, cs]) => {
+                const p = cs.every((c) => provenanceOf(c).proven);
+                const first = cs[0] as ContractConsumerDto;
+                return (
+                  <li
+                    key={repo}
+                    className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2 first:border-t-0"
+                  >
+                    <span className="font-mono text-sm">{repo}</span>
+                    <span className="text-xs text-muted">
+                      {cs.length} call site{cs.length === 1 ? '' : 's'}
+                      {first.site ? ` · e.g. ${first.site.path}:${first.site.line}` : ''}
+                    </span>
+                    <span className="ml-auto">
+                      <Pill proven={p}>{p ? 'proven' : provenanceOf(first).label}</Pill>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
 
-      {rows.length > 0 && (
+      {rows.length > 0 && !isQnx && (
         <section aria-label="Fields" className="rounded-xl border border-border bg-surface">
           <div className="border-b border-border p-3">
             <h2 className="text-sm font-semibold">Fields and who reads them</h2>

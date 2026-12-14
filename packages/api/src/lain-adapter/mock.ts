@@ -205,6 +205,10 @@ export function createLainMock(): LainAdapter {
       return { items: [{ key: req.key, service: req.service, consumers: [] }] };
     },
 
+    async getQnxIpcMap(): Promise<{ hubs?: unknown[] }> {
+      return { hubs: [] };
+    },
+
     async listUnresolved(req: ListUnresolvedArgs): Promise<ListUnresolvedResponse> {
       recordMockCall({ tool: 'list_unresolved', snapshot: req.snapshot, args: req });
       return {

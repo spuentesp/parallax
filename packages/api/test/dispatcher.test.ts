@@ -17,9 +17,9 @@ describe('LainDispatcher', () => {
   it('exposes only read tools and never a snapshot parameter', () => {
     const d = createDispatcher({ lain: createLainMock(), view: 'live' });
     const specs = d.toolSpecs();
-    // web_search sólo existe cuando se configura la búsqueda web (Tavily).
+    // web_search sólo existe con la búsqueda web (Tavily); qnx_message_map, en preguntas de QNX.
     expect(specs.map((s) => s.function.name).sort()).toEqual(
-      ALL_TOOLS.filter((t) => t !== 'web_search').sort(),
+      ALL_TOOLS.filter((t) => t !== 'web_search' && t !== 'qnx_message_map').sort(),
     );
     // P07: no se amplían permisos — ninguna tool de escritura/publicación.
     const names = specs.map((s) => s.function.name);
@@ -88,7 +88,7 @@ describe('LainDispatcher', () => {
     }
     // Las specs ofrecidas no cambian tras el rechazo.
     expect(d.toolSpecs().map((s) => s.function.name)).toEqual(
-      ALL_TOOLS.filter((t) => t !== 'web_search'),
+      ALL_TOOLS.filter((t) => t !== 'web_search' && t !== 'qnx_message_map'),
     );
   });
 

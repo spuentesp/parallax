@@ -324,3 +324,9 @@ describe('investigate — file:line statements must come with location claims', 
     expect(seen).toHaveLength(2); // list_services y la entrega: sin segunda ronda
   });
 });
+
+// Medido: el modelo olvidaba `text` y se le devolvía la entrega hasta agotar el tiempo.
+it('accepts a location without a description: the engine checks `contains`', () => {
+  const claim = { kind: 'location', repo: 'a', path: 'b.c', line: 3, contains: 'MsgSend' };
+  expect(SubmitAnswerArgs.safeParse({ answer: 'x', claims: [claim] }).success).toBe(true);
+});

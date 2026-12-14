@@ -454,6 +454,7 @@ export async function investigate(raw: InvestigateOptions): Promise<Investigatio
     maxToolCalls: budget.maxToolCalls,
     ...(opts.docs ? { docs: opts.docs } : {}),
     ...(opts.web ? { web: opts.web } : {}),
+    qnx: !opts.pr && classifyQuestion(opts.question) === 'qnx',
     ...(opts.maxResultChars !== undefined ? { maxResultChars: opts.maxResultChars } : {}),
   });
   // Methods the engine could not compare are not findings: they are reported on their own line.
@@ -491,6 +492,11 @@ export async function investigate(raw: InvestigateOptions): Promise<Investigatio
     ? `Documentation files in the repositories that may cover this (read the best one with get_code_snippet before answering a why / convention / decision question, and cite it):\n${docLines}`
     : '';
 
+  const qnxLines = opts.pr ? '' : await dispatcher.qnxFor(opts.question);
+  const qnxBlock = qnxLines
+    ? `QNX facts for this question, read from the engine just now (complete and citable: the person sees them above your answer, so do not repeat them or search for them again. In a few sentences, say what they mean for the question):\n${qnxLines}`
+    : '';
+
   // ── El relevo, fase 1: el planificador dice qué leer ─────────────────────
   // Si el plan falla o no sirve, el trabajador corre igual: la investigación no
   // depende del plan. Lo que no se hace es fingir que hubo plan.
@@ -504,6 +510,7 @@ export async function investigate(raw: InvestigateOptions): Promise<Investigatio
             content: [
               mapBlock,
               docsBlock,
+              qnxBlock,
               `Read-only tools available: ${dispatcher
                 .toolSpecs()
                 .map((t) => t.function.name)
@@ -551,7 +558,9 @@ export async function investigate(raw: InvestigateOptions): Promise<Investigatio
     }
   }
 
-  const contextBlocks = [mapBlock, docsBlock, opts.history?.context ?? ''].filter(Boolean);
+  const contextBlocks = [mapBlock, docsBlock, qnxBlock, opts.history?.context ?? ''].filter(
+    Boolean,
+  );
   if (plan) contextBlocks.push(planBlock(plan));
   // El nombre de la pregunta casó con varios contratos: se le dan todos, con el
   // servicio de cada uno, para que no elija uno en silencio.
@@ -1194,9 +1203,24 @@ export async function investigate(raw: InvestigateOptions): Promise<Investigatio
   // con las clases del motor y de donde se extraen las citas.
   const modelText = prResult ? prResult.modelText : answer;
 
+  // En una pregunta QNX el motor ya tiene la respuesta exacta: va primero y con sus
+  // propias citas, como en modo PR. El modelo sólo la explica.
+  if (qnxLines && answer != null) {
+    const facts = qnxLines.replace(/ \[ev:[^\]]*\]/g, '');
+    // Tres o cuatro palabras ("Not ready") son un relleno, no una explicación.
+    const explanation = answer.length < 30 ? '' : `\n\n**Explanation**\n\n${answer}`;
+    answer = `**What the engine found**\n\n${facts}${explanation}`;
+  }
+
   const checkedCitations =
     modelText != null
-      ? await validateCitations(opts.lain, view, modelText, dispatcher, opts.pr?.baseView)
+      ? await validateCitations(
+          opts.lain,
+          view,
+          [qnxLines, modelText].filter(Boolean).join('\n'),
+          dispatcher,
+          opts.pr?.baseView,
+        )
       : { accepted: [], receipts: [], rejected: [] };
   const citations = prResult
     ? {

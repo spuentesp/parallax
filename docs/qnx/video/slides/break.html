@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>The silent break</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1280px; height: 720px; overflow: hidden; background: #0b0d10; color: #e8eaed;
+    font-family: "Space Grotesk", "Inter", system-ui, sans-serif; }
+  h1 { position: absolute; left: 80px; top: 56px; font-size: 38px; font-weight: 600; }
+  .col { position: absolute; top: 150px; width: 520px; }
+  .l { left: 80px; } .r { left: 680px; }
+  .who { font-size: 20px; color: #9aa0a6; margin-bottom: 14px; } .who b { color: #e8eaed; }
+  .f { font: 24px ui-monospace, "JetBrains Mono", monospace; height: 58px; line-height: 56px; padding-left: 20px;
+    border: 1.5px solid #2b3036; background: #14181d; margin-bottom: 8px; border-radius: 8px; transition: all .7s ease; overflow: hidden; }
+  .f i { color: #9aa0a6; font-style: normal; }
+  #flags { height: 0; margin: 0; border-width: 0; opacity: 0; } body.s1 #flags { height: 58px; margin-bottom: 8px; border-width: 1.5px; opacity: 1; border-color: #8bbf2a; color: #8bbf2a; }
+  body.s3 #stale { border-color: #f2b134; color: #f2b134; } body.s3 #moved { border-color: #f2b134; color: #f2b134; }
+  .out { position: absolute; left: 80px; right: 80px; bottom: 60px; display: flex; gap: 24px; font: 22px ui-monospace, monospace; opacity: 0; transition: opacity .8s; }
+  .out div { flex: 1; background: #14181d; border-radius: 10px; padding: 20px 24px; line-height: 1.6; } .out i { font-style: normal; color: #9aa0a6; }
+  body.s2 .out { opacity: 1; } .bad { opacity: 0; transition: opacity .6s; color: #f2b134; } body.s3 .bad { opacity: 1; }
+</style></head><body>
+<h1>One new field in a QNX message</h1>
+<div class="col l"><div class="who"><b>telemetry-client</b> · its own copy</div>
+  <div class="f"><i>uint16_t</i> type</div><div class="f"><i>uint16_t</i> subtype</div><div class="f" id="stale"><i>uint32_t</i> value</div></div>
+<div class="col r"><div class="who"><b>sensor-resmgr</b> · the server</div>
+  <div class="f"><i>uint16_t</i> type</div><div class="f"><i>uint16_t</i> subtype</div><div class="f" id="flags"><i>uint32_t</i> flags</div><div class="f" id="moved"><i>uint32_t</i> value</div></div>
+<div class="out"><div><i>client sends</i>&nbsp; value=7<br>telemetry-client exit 0</div><div><i>server reads</i>&nbsp; <span class="bad">value=0</span><br><i>errors</i>&nbsp; <span class="bad">none</span></div></div>
+<script>window.step = (n) => document.body.classList.add('s' + n);</script>
+</body></html>

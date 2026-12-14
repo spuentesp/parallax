@@ -56,6 +56,33 @@ pnpm install
 cp .env.example .env     # fill in PARALLAX_TOKENS, LAIN_URL, NEBIUS_TOKEN
 ```
 
+## QNX demo (one command, local)
+
+On QNX, processes talk by copying C structs as raw memory, so a field inserted into a message
+breaks clients that keep the old layout. They still compile, and unless the server checks the
+message size, it reads wrong values with no error. Parallax shows the servers, their
+clients in every repository and the message layout, and reports which clients a change breaks. The
+analysis is done by [lain](https://github.com/spuentesp/lain/tree/dev#qnx-message-passing), which checks it
+against QNX SDP 8.0 in QEMU (x86_64, `qcc`).
+
+You need Node 24.21+, pnpm, git and Rust. No Docker, root, QNX licence or GitHub token.
+
+```bash
+git clone -b dev https://github.com/spuentesp/lain.git ../lain
+(cd ../lain && cargo build --release --bin lain)
+pnpm install && pnpm build
+LAIN_REPO=../lain pnpm demo:qnx
+```
+
+It prints links to two workspaces, each with one assessed change:
+
+- **QNX fixture:** a sensor server and its clients. `flags` is inserted into `sensor_msg_t`. One
+  client needs a rebuild; another keeps its own copy of the struct, and a rebuild does not fix it.
+- **QNX Raspberry Pi:** the public repositories behind QNX's Raspberry Pi image, at pinned commits.
+  `flags` is inserted into `rpi_gpio_msg_t`. The change is ours and stays on your machine.
+
+Set `NEBIUS_TOKEN` to add the written explanation; the findings do not need it.
+
 ## Install on a machine (one command)
 
 `install.sh` puts the whole demo stack on a fresh Ubuntu/Debian box: Docker,

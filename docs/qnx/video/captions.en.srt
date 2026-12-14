@@ -1,0 +1,180 @@
+1
+00:00:00,160 --> 00:00:05,150
+On QNX, processes talk by copying
+C structs as raw memory.
+
+2
+00:00:05,520 --> 00:00:09,330
+Add one field in the middle,
+and everything after it moves.
+
+3
+00:00:09,380 --> 00:00:12,390
+Here, a server was rebuilt
+with a new field,
+
+4
+00:00:12,460 --> 00:00:16,330
+but one client still has
+its own copy of the old struct.
+
+5
+00:00:16,380 --> 00:00:18,610
+It compiles. It runs.
+
+6
+00:00:18,700 --> 00:00:23,830
+It exits with success. It sends seven,
+and the server reads zero.
+
+7
+00:00:24,120 --> 00:00:28,990
+Nothing reports an error, and that client
+lives in another repository.
+
+8
+00:00:29,640 --> 00:00:34,770
+Lain reads the code of many repositories
+and links each QNX server to its clients.
+
+9
+00:00:34,840 --> 00:00:36,670
+Parallax shows the result.
+
+10
+00:00:36,780 --> 00:00:40,790
+These are the public repositories
+behind the QNX Raspberry Pi image.
+
+11
+00:00:40,920 --> 00:00:44,590
+This is the GPIO server:
+the path it registers,
+
+12
+00:00:44,680 --> 00:00:49,130
+its messages with their fields in the real
+order, and every place that sends to it.
+
+13
+00:00:49,240 --> 00:00:53,950
+And a warning: a second repository
+keeps its own copy of the header,
+
+14
+00:00:54,000 --> 00:00:56,510
+so a change here never reaches it.
+
+15
+00:00:57,160 --> 00:01:03,110
+Now, a change in our small test system: a
+flags field, added to the sensor message.
+
+16
+00:01:03,480 --> 00:01:08,790
+Parallax compares before and after,
+across all five repositories.
+
+17
+00:01:09,060 --> 00:01:12,190
+Two clients are affected,
+in different ways.
+
+18
+00:01:12,300 --> 00:01:16,750
+The brake client uses the shared
+header, so a rebuild fixes it.
+
+19
+00:01:16,880 --> 00:01:21,290
+It needs investigation, because the code
+can't say which build is deployed.
+
+20
+00:01:21,460 --> 00:01:23,830
+The telemetry client keeps its own copy.
+
+21
+00:01:23,860 --> 00:01:27,150
+A rebuild does not help,
+so that one is verified.
+
+22
+00:01:27,860 --> 00:01:28,860
+Is that true?
+
+23
+00:01:28,960 --> 00:01:31,890
+We compiled the same code
+with the QNX compiler,
+
+24
+00:01:31,900 --> 00:01:35,150
+and booted it on QNX 8 in QEMU.
+
+25
+00:01:35,640 --> 00:01:39,710
+The paths on the running system
+are the two that Lain found in the source.
+
+26
+00:01:39,780 --> 00:01:42,190
+Then we boot it again with the new field.
+
+27
+00:01:42,280 --> 00:01:45,890
+The telemetry client sends seven,
+and the server reads zero.
+
+28
+00:01:46,060 --> 00:01:47,870
+The brake client still works.
+
+29
+00:01:47,900 --> 00:01:49,330
+Both answers match.
+
+30
+00:01:50,020 --> 00:01:53,530
+A coding agent can ask the same
+engine before it writes the change.
+
+31
+00:01:54,060 --> 00:01:58,970
+This is Claude Code, on the GPIO
+message from QNX's repositories.
+
+32
+00:01:59,220 --> 00:02:02,430
+It answers: fifteen send sites break.
+
+33
+00:02:02,600 --> 00:02:04,470
+A rebuild fixes nine.
+
+34
+00:02:04,600 --> 00:02:06,990
+The other six use their own
+copy of the header,
+
+35
+00:02:07,200 --> 00:02:09,430
+and it says which file to edit first.
+
+36
+00:02:10,040 --> 00:02:13,180
+Paths built at run time
+are listed as unresolved,
+
+37
+00:02:13,180 --> 00:02:15,270
+with the reason, never guessed.
+
+38
+00:02:15,780 --> 00:02:18,210
+Lain and Parallax are open source.
+
+39
+00:02:18,620 --> 00:02:22,010
+Know which client breaks,
+before you flash the board.

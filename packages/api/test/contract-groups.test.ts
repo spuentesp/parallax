@@ -20,6 +20,14 @@ describe('contractGroup — what a contract is called on the map', () => {
     expect(contractGroup('topic:kafka/orders.created', 0).label).toBe('Topics and events');
   });
 
+  it('groups QNX namespace contracts with message-passing context', () => {
+    expect(contractGroup('topic:qnx//dev/sensor', 4)).toMatchObject({
+      key: 'qnx',
+      label: 'QNX namespace (message passing)',
+      note: expect.stringContaining('Servers register namespace paths'),
+    });
+  });
+
   it('keeps real HTTP routes apart from method-less patterns nobody calls', () => {
     expect(contractGroup('http:GET /api/orders', 0).key).toBe('http');
     // Con método: es una ruta aunque nadie la llame todavía.

@@ -5,6 +5,7 @@
 // (§2), y dice de forma explícita que es una vista previa para que nadie lo
 // confunda con un comentario ya publicado.
 
+import { qnxChange } from '@parallax/shared/domain';
 import { codeImpactMarkdown } from '../pr-review/render.js';
 import type { AssessmentApiModel } from '../services/assessments.js';
 
@@ -20,6 +21,7 @@ interface PreviewFinding {
   endpoint?: { key?: string; service?: string };
   impact?: { class?: string; reasons?: string[] | string };
   affected?: Array<{ service?: string; class?: string; consumer?: string }>;
+  qnx?: unknown;
 }
 
 function asFinding(x: unknown): PreviewFinding {
@@ -103,12 +105,19 @@ export function buildCommentPreview(
     lines.push('|---|---|---|---|---|');
     for (const raw of report.findings) {
       const f = asFinding(raw);
-      const change = f.field ? `${f.kind} \`${f.field}\`` : f.kind;
+      const qnx = qnxChange(f.qnx);
+      const change = qnx
+        ? `${qnx.change} \`${qnx.struct}\``
+        : f.field
+          ? `${f.kind} \`${f.field}\``
+          : f.kind;
       const endpoint = f.endpoint?.key ?? f.route ?? '—';
       const impacted = f.impact?.class ?? '—';
-      const affected = (f.affected ?? [])
-        .map((a) => `\`${a.service ?? '?'}\` ${a.class ?? ''}`.trim())
-        .join('<br>');
+      const affected = (
+        qnx
+          ? qnx.sites.map((s) => `\`${s.repo}/${s.path}:${s.line}\` ${s.association}`)
+          : (f.affected ?? []).map((a) => `\`${a.service ?? '?'}\` ${a.class ?? ''}`.trim())
+      ).join('<br>');
       lines.push(
         `| ${change} | \`${endpoint}\` | ${f.compat ?? '—'} | **${impacted}** | ${affected || '—'} |`,
       );

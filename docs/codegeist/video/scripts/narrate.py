@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Synthesize one MP3 per scene from script.md's '## Narration' sections with MiniMax (mmx).
 Usage: narrate.py [scene numbers...]   (default: all). Output: out/audio/scene-N.mp3"""
-import re, subprocess, sys
+import os, re, subprocess, sys
 from pathlib import Path
-root = Path(__file__).resolve().parent.parent
+root = Path(os.environ.get("VIDEO_DIR") or Path(__file__).resolve().parent.parent)
 text = (root / "script.md").read_text()
 narr = text.split("## Narration", 1)[1].split("## Pipeline", 1)[0]
 scenes = {int(m.group(1)): " ".join(m.group(2).split())

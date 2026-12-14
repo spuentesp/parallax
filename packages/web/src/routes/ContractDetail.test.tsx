@@ -127,3 +127,86 @@ describe('provenance and field cross-referencing', () => {
     expect(rows.find((r) => r.name === 'status')?.readers).toEqual([]);
   });
 });
+
+// Los valores son los de Lain sobre los repos públicos de QNX (rpi-gpio y hardware-component-samples).
+const qnxDto = (): ContractDetailDto =>
+  dto({
+    key: 'topic:qnx//dev/gpio',
+    service: 'rpi-gpio',
+    kind: 'QNX path',
+    providers: [{ repo: 'rpi-gpio', path: 'resmgr/main.c', line: 0, symbol: null }],
+    qnx: {
+      name: '/dev/gpio',
+      service: 'rpi-gpio',
+      servers: [
+        {
+          repo: 'rpi-gpio',
+          path: 'resmgr/main.c',
+          line: 699,
+          call: 'resmgr_attach',
+          directory: true,
+          default_path: true,
+        },
+      ],
+      clients: [
+        {
+          repo: 'hardware-component-samples',
+          path: 'common/rpi_gpio/rpi_gpio.c',
+          line: 164,
+          site_kind: 'send',
+          struct: 'rpi_gpio_msg_t',
+          association: 'local_copy',
+          binding: 'prefix',
+          confidence: 0.7,
+          opens: '/dev/gpio/msg',
+        },
+      ],
+      payload: [
+        {
+          schema: 'rpi_gpio_msg_t',
+          defined_in: 'rpi-gpio/resmgr/public/sys/rpi_gpio.h',
+          conditional: false,
+          fields: [
+            { path: 'hdr', type: '_io_msg' },
+            { path: 'gpio', type: 'unsigned' },
+            { path: 'value', type: 'unsigned' },
+          ],
+          copies: ['hardware-component-samples/common/system/gpio/sys/rpi_gpio.h'],
+        },
+      ],
+    },
+  });
+
+describe('ContractDetail of a QNX path', () => {
+  it('lists the struct in layout order, its copies, and each client site', async () => {
+    mount(qnxDto());
+    expect(await screen.findByRole('heading', { name: '/dev/gpio' })).toBeTruthy();
+    expect(screen.getByText('QNX path')).toBeTruthy();
+    const layout = within(await screen.findByRole('region', { name: 'Message layout' }));
+    expect(layout.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'hdr _io_msg',
+      'gpio unsigned',
+      'value unsigned',
+    ]);
+    expect(layout.getByText(/Copied in/).textContent).toContain('system/gpio/sys/rpi_gpio.h');
+    const clients = within(screen.getByRole('region', { name: 'Clients' }));
+    expect(clients.getByText(/send on \/dev\/gpio\/msg/).textContent).toContain(
+      'keeps its own copy',
+    );
+    expect(clients.getByText('inferred from the parent path 0.70')).toBeTruthy();
+    const server = within(screen.getByRole('region', { name: 'Provider' }));
+    expect(server.getByText('rpi-gpio/resmgr/main.c:699')).toBeTruthy();
+    expect(server.getByText(/every path below/).textContent).toContain('default path');
+  });
+
+  it('never says an unread field is safe to change', async () => {
+    mount(qnxDto());
+    await screen.findByRole('region', { name: 'Message layout' });
+    expect(screen.queryByText(/looks safe to change/)).toBeNull();
+    cleanup();
+    const { qnx: _hub, ...withoutHub } = qnxDto();
+    mount(withoutHub);
+    expect(await screen.findByText(/does not report the message layout/)).toBeTruthy();
+    expect(screen.queryByText(/looks safe to change/)).toBeNull();
+  });
+});

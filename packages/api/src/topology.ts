@@ -114,6 +114,13 @@ export function contractGroup(key: string, boundConsumers: number): ContractGrou
     return { key: 'gql-other', label: 'GraphQL (other)' };
   }
   if (kind === 'topic') {
+    if (rest.startsWith('qnx/')) {
+      return {
+        key: 'qnx',
+        label: 'QNX namespace (message passing)',
+        note: 'Servers register namespace paths; clients connect to those paths and send messages. A connection alone does not prove a message payload.',
+      };
+    }
     return rest.startsWith('celery/')
       ? { key: 'celery', label: 'Celery tasks' }
       : { key: 'topic', label: 'Topics and events' };

@@ -5,6 +5,7 @@
 // hallazgo lleva un id (F1…) y la entrega se verifica por id, no buscando
 // menciones en la prosa.
 
+import { type QnxChange, qnxChange } from '@parallax/shared/domain';
 import { z } from 'zod';
 import type { ToolSpec } from './nemotron.js';
 
@@ -30,6 +31,8 @@ export interface PrFinding {
   affected: Array<{ service: string; class: string | null; reasons: string | null }>;
   /** Ids de evidencia que el motor entregó para este hallazgo. */
   evidenceIds: string[];
+  /** Cambio de mensaje QNX, si el motor lo entregó. */
+  qnx: QnxChange | null;
 }
 
 interface RawChange {
@@ -41,6 +44,7 @@ interface RawChange {
   endpoint?: { key?: unknown; service?: unknown };
   impact?: { class?: unknown; reasons?: unknown };
   affected?: Array<{ service?: unknown; class?: unknown; reasons?: unknown }>;
+  qnx?: unknown;
   paths?: Array<{ start?: unknown; hops?: Array<{ node?: unknown }> }>;
 }
 
@@ -114,8 +118,31 @@ export function buildFindings(changes: readonly unknown[]): PrFinding[] {
         return service ? [{ service, class: str(a.class), reasons: str(a.reasons) }] : [];
       }),
       evidenceIds: [...ids],
+      qnx: qnxChange(c.qnx),
     };
   });
+}
+
+const QNX_NOTE =
+  'A client sends the message and the server reads it. QNX copies it between them as raw memory (there is no shared memory here), so field order and C type are the contract: inserting a field moves every later one, and the old clients still compile. Every send site above is bound to its path by the engine; the class says how sure the breakage is, not whether the client is known. A "conditional" layout depends on build flags. Use each "meaning" line as written.';
+
+const QNX_MEANING: Partial<Record<string, string>> = {
+  LayoutChanged:
+    'these clients include the same header as the server, so rebuilding them fixes them. They break only if an old build runs against the new server, which the engine cannot know.',
+  DefinitionMismatch:
+    'these clients keep their own copy of the struct, so rebuilding does NOT fix them. Their copy has to be updated; until then the server rejects their messages or reads wrong values; the engine does not know which.',
+};
+
+function describeQnx(q: QnxChange): string[] {
+  const sites = q.sites.map((s) => `${s.repo}/${s.path}:${s.line}`).join(', ');
+  const meaning = QNX_MEANING[q.change];
+  return [
+    `    ${q.change}: ${q.struct} (${q.header})${q.conditional ? ' | conditional' : ''}`,
+    ...(meaning ? [`    meaning: ${meaning}`] : []),
+    `    field order before: ${q.fields_old.join(', ') || 'none'}`,
+    `    field order after: ${q.fields_new.join(', ') || 'none'}`,
+    `    send sites: ${sites || 'none recorded'}`,
+  ];
 }
 
 function describeFinding(f: PrFinding): string {
@@ -131,6 +158,7 @@ function describeFinding(f: PrFinding): string {
     `${f.id}  ${f.kind}  ${f.service ?? '?'} ${f.key ?? '?'}`,
     `    compat: ${f.compat ?? 'unknown'} | engine class: ${f.engineClass ?? 'unclassified'}${f.reasons.length ? ` (${f.reasons.join(', ')})` : ''}`,
     `    affected consumers: ${affected}`,
+    ...(f.qnx ? describeQnx(f.qnx) : []),
     ...(f.evidenceIds.length ? [`    evidence ids: ${f.evidenceIds.join(' | ')}`] : []),
   ].join('\n');
 }
@@ -152,6 +180,7 @@ export function renderFindingsBlock(
     `The engine compared two snapshots of this workspace and reported ${findings.length} contract change(s). They are facts; their classes are authoritative.`,
     '',
     ...findings.map(describeFinding),
+    ...(findings.some((f) => f.qnx) ? ['', QNX_NOTE] : []),
     ...(skipped ? ['', skipped] : []),
     '',
     coverageLine(coverage),

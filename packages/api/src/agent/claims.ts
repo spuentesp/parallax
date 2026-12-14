@@ -44,8 +44,8 @@ const LocationClaim = z
     line: z.number().int().min(1),
     /** Texto exacto (un símbolo, una operación) que debe aparecer en esa línea o muy cerca. */
     contains: z.string().min(1).max(200),
-    /** Lo que la respuesta afirma que hay ahí, en una frase. */
-    text: z.string().min(1),
+    /** Lo que la respuesta afirma que hay ahí, en una frase. El motor no lo necesita. */
+    text: z.string().min(1).optional(),
     /** Ids de evidencia que el motor entregó para este lugar (p. ej. el ancla de una llamada GraphQL). */
     evidence: z.array(z.string()).optional(),
   })
