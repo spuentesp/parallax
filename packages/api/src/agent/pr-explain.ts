@@ -124,12 +124,20 @@ export function buildFindings(changes: readonly unknown[]): PrFinding[] {
 }
 
 const QNX_NOTE =
-  'QNX messages are copied as raw memory, so field order and C type are the contract: inserting a field moves every later one, and old clients still compile. LayoutChanged: the clients need a rebuild. DefinitionMismatch: a client keeps its own copy of the struct and it no longer matches. "conditional" layouts depend on build flags.';
+  'A client sends the message and the server reads it. QNX copies it between them as raw memory (there is no shared memory here), so field order and C type are the contract: inserting a field moves every later one, and the old clients still compile. Every send site above is bound to its path by the engine; the class says how sure the breakage is, not whether the client is known. A "conditional" layout depends on build flags. Use each "meaning" line as written.';
+
+const QNX_MEANING: Record<QnxChange['change'], string> = {
+  LayoutChanged:
+    'these clients include the same header as the server, so rebuilding them fixes them. They break only if an old build runs against the new server, which the engine cannot know.',
+  DefinitionMismatch:
+    'these clients keep their own copy of the struct, so rebuilding does NOT fix them. Their copy has to be updated; until then the server rejects their messages or reads wrong values; the engine does not know which.',
+};
 
 function describeQnx(q: QnxChange): string[] {
-  const sites = q.sites.map((s) => `${s.repo}/${s.path}:${s.line} (${s.association})`).join(', ');
+  const sites = q.sites.map((s) => `${s.repo}/${s.path}:${s.line}`).join(', ');
   return [
     `    ${q.change}: ${q.struct} (${q.header})${q.conditional ? ' | conditional' : ''}`,
+    `    meaning: ${QNX_MEANING[q.change]}`,
     `    field order before: ${q.fields_old.join(', ') || 'none'}`,
     `    field order after: ${q.fields_new.join(', ') || 'none'}`,
     `    send sites: ${sites || 'none recorded'}`,

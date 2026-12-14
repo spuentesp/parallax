@@ -619,7 +619,7 @@ describe('MapExplorer outline wiring', () => {
     serve();
     mount();
     await screen.findByTestId('map-canvas');
-    const pct = () => screen.getByRole('button', { name: /Restablecer zoom/ }).textContent;
+    const pct = () => screen.getByRole('button', { name: /Reset zoom/ }).textContent;
     expect(pct()).toBe('100%');
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
     await waitFor(() => expect(pct()).toBe('135%'));
@@ -627,7 +627,7 @@ describe('MapExplorer outline wiring', () => {
     await waitFor(() => expect(pct()).toBe('182%'));
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
     await waitFor(() => expect(pct()).toBe('135%'));
-    fireEvent.click(screen.getByRole('button', { name: /Restablecer zoom/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Reset zoom/ }));
     await waitFor(() => expect(pct()).toBe('100%'));
   });
 

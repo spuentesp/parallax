@@ -1461,8 +1461,8 @@ function CanvasControls({
           type="button"
           className="h-10 min-w-14 rounded-lg px-1 tabular-nums text-xs font-medium text-muted transition-colors hover:bg-bg hover:text-fg"
           onClick={onZoomReset}
-          aria-label="Restablecer zoom al 100%"
-          title="Restablecer zoom al 100%"
+          aria-label="Reset zoom to 100%"
+          title="Reset zoom to 100%"
         >
           {zoomPct}%
         </button>

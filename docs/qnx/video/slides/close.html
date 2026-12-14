@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Close</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1280px; height: 720px; overflow: hidden; background: #0b0d10; color: #e8eaed; font-family: "Space Grotesk", "Inter", system-ui, sans-serif; }
+  .wrap { position: absolute; left: 110px; top: 180px; right: 110px; }
+  h1 { font-size: 54px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+  .rule { width: 120px; height: 5px; border-radius: 3px; background: #8bbf2a; margin: 36px 0; }
+  .facts { display: flex; flex-wrap: wrap; gap: 14px; font-size: 20px; opacity: 0; transition: opacity 1s; }
+  .facts span { padding: 10px 16px; border-radius: 8px; background: #14181d; border: 1.5px solid #2b3036; }
+  .foot { position: absolute; left: 110px; bottom: 70px; font-size: 19px; color: #9aa0a6; line-height: 1.6; }
+  body.s1 .facts { opacity: 1; }
+</style></head><body>
+<div class="wrap"><h1>Know which client breaks,<br>before you flash the board.</h1><div class="rule"></div>
+<div class="facts"><span>Servers and clients across repositories</span><span>Message layouts</span><span>Impact of a change</span><span>MCP tools for agents</span><span>Checked on QNX 8.0 in QEMU</span></div></div>
+<div class="foot">github.com/spuentesp/lain<br>github.com/spuentesp/parallax · MIT</div>
+<script>window.step = (n) => document.body.classList.add('s' + n);</script>
+</body></html>

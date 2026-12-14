@@ -133,7 +133,7 @@ const qnxDto = (): ContractDetailDto =>
   dto({
     key: 'topic:qnx//dev/gpio',
     service: 'rpi-gpio',
-    kind: 'topic',
+    kind: 'QNX path',
     providers: [{ repo: 'rpi-gpio', path: 'resmgr/main.c', line: 0, symbol: null }],
     qnx: {
       name: '/dev/gpio',
@@ -180,6 +180,8 @@ const qnxDto = (): ContractDetailDto =>
 describe('ContractDetail of a QNX path', () => {
   it('lists the struct in layout order, its copies, and each client site', async () => {
     mount(qnxDto());
+    expect(await screen.findByRole('heading', { name: '/dev/gpio' })).toBeTruthy();
+    expect(screen.getByText('QNX path')).toBeTruthy();
     const layout = within(await screen.findByRole('region', { name: 'Message layout' }));
     expect(layout.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       'hdr _io_msg',

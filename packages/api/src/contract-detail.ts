@@ -95,6 +95,7 @@ function site(v: unknown): ContractSite | null {
 
 /** `graphql:query:checkout` → `graphql query`; `http:GET /x` → `http`. */
 export function contractKindOf(key: string): string {
+  if (qnxPathOf(key) !== null) return 'QNX path';
   const [kind = '', second = ''] = key.split(':');
   return kind === 'graphql' && /^(query|mutation|subscription)$/.test(second)
     ? `graphql ${second}`

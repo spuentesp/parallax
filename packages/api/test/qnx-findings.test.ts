@@ -25,7 +25,10 @@ describe('QNX findings', () => {
     expect(block).toContain('LayoutChanged: sensor_msg_t (msg-contracts/include/sensor_msg.h)');
     expect(block).toContain('field order before: hdr.type, hdr.subtype, value');
     expect(block).toContain('field order after: hdr.type, hdr.subtype, flags, value');
-    expect(block).toContain('brake-client/src/main.c:18 (shared)');
+    expect(block).toContain('send sites: brake-client/src/main.c:18');
+    expect(block).toContain('so rebuilding them fixes them');
+    // "shared" leía como memoria compartida en la explicación.
+    expect(block).not.toContain('(shared)');
     expect(block).toContain('raw memory');
     expect(block).toContain('engine class: NeedsInvestigation');
   });
@@ -33,7 +36,8 @@ describe('QNX findings', () => {
   it('keeps the two kinds apart: a rebuild, or a local copy that is wrong', () => {
     const block = renderFindingsBlock(buildFindings(CHANGES), { complete: true });
     expect(block).toContain('DefinitionMismatch: sensor_msg_t');
-    expect(block).toContain('telemetry-client/src/main.c:16 (local_copy)');
+    expect(block).toContain('send sites: telemetry-client/src/main.c:16');
+    expect(block).toContain('rebuilding does NOT fix them');
     expect(block).toContain('engine class: Verified');
   });
 

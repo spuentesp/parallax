@@ -74,6 +74,7 @@ describe('the QNX hub of a contract', () => {
   it('is found by the path in the key, with fields in declaration order', () => {
     const path = qnxPathOf('topic:qnx//dev/sensor');
     expect(path).toBe('/dev/sensor');
+    expect(contractKindOf('topic:qnx//dev/sensor')).toBe('QNX path');
     const hub = pickQnxHub(qnxMap, path as string, 'sensor-resmgr');
     expect(hub?.payload[0]?.fields.map((f) => f.path)).toEqual([
       'hdr.type',

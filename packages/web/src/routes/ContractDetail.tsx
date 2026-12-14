@@ -205,7 +205,9 @@ export function ContractDetail(): React.ReactElement {
   const provider = d.providers[0];
   const proven = d.consumers.filter((c) => provenanceOf(c).proven);
   const inferred = d.consumers.length - proven.length;
-  const name = d.key.split(':').slice(2).join(':') || d.key.split(':').slice(1).join(':') || d.key;
+  const name = isQnx
+    ? d.key.slice('topic:qnx/'.length)
+    : d.key.split(':').slice(2).join(':') || d.key.split(':').slice(1).join(':') || d.key;
   const consumersByRepo = new Map<string, ContractConsumerDto[]>();
   for (const c of d.consumers)
     consumersByRepo.set(c.repo, [...(consumersByRepo.get(c.repo) ?? []), c]);
