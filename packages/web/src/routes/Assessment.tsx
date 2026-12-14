@@ -2,7 +2,7 @@
 // hallazgos del motor, cobertura presentada y evidencia — sin mezclar lo que
 // observó el analizador con lo que diga un modelo (INV 2).
 
-import type { AssessmentFinding } from '@parallax/shared/domain';
+import type { AssessmentFinding, QnxChange } from '@parallax/shared/domain';
 import type * as React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAssessment } from '../api/hooks.js';
@@ -171,7 +171,9 @@ function FindingCard({ f }: { f: AssessmentFinding }): React.ReactElement {
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="text-sm font-medium flex items-center gap-2">
-            <span className="text-xs px-2 py-0.5 rounded-full bg-bg text-muted">{f.kind}</span>
+            <span className="text-xs px-2 py-0.5 rounded-full bg-bg text-muted">
+              {f.qnx?.change ?? f.kind}
+            </span>
             <span className="font-mono text-xs text-accent">{endpoint}</span>
           </div>
           <div className="text-xs text-muted mt-1">
@@ -196,6 +198,8 @@ function FindingCard({ f }: { f: AssessmentFinding }): React.ReactElement {
         )}
       </div>
 
+      {f.qnx && <QnxDetail q={f.qnx} />}
+
       {impacted.length > 0 && (
         <div className="mt-3 text-xs text-muted">
           <div className="uppercase tracking-wide mb-1">Affected</div>
@@ -214,6 +218,36 @@ function FindingCard({ f }: { f: AssessmentFinding }): React.ReactElement {
         </div>
       )}
     </div>
+  );
+}
+
+/** El orden de los campos es el contrato: se enseñan antes y después, y quién envía. */
+function QnxDetail({ q }: { q: QnxChange }): React.ReactElement {
+  return (
+    <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+      <dt className="text-muted">Message</dt>
+      <dd className="font-mono">
+        {q.struct} · {q.header}
+      </dd>
+      <dt className="text-muted">Fields before</dt>
+      <dd className="font-mono">{q.fields_old.join(', ') || 'none'}</dd>
+      <dt className="text-muted">Fields after</dt>
+      <dd className="font-mono">{q.fields_new.join(', ') || 'none'}</dd>
+      <dt className="text-muted">Sent from</dt>
+      <dd className="font-mono">
+        {q.sites.map((s) => (
+          <div key={`${s.repo}/${s.path}:${s.line}`}>
+            {`${s.repo}/${s.path}:${s.line} · ${s.association.replace('_', ' ')}`}
+          </div>
+        ))}
+      </dd>
+      {q.conditional && (
+        <>
+          <dt className="text-muted">Build flags</dt>
+          <dd>Preprocessor branches decide this layout, so it may differ per target.</dd>
+        </>
+      )}
+    </dl>
   );
 }
 

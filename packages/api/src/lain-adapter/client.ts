@@ -405,6 +405,10 @@ export class RealLainAdapter implements LainAdapter {
     );
   }
 
+  async getQnxIpcMap(req: { path_prefix: string }): Promise<{ hubs?: unknown[] }> {
+    return this.call<{ hubs?: unknown[] }>('get_qnx_ipc_map', req);
+  }
+
   async listUnresolved(req: ListUnresolvedArgs): Promise<ListUnresolvedResponse> {
     return this.call<ListUnresolvedResponse>(
       'list_unresolved',

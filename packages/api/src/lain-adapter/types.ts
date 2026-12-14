@@ -71,6 +71,8 @@ export interface LainAdapter {
   getSnapshot(req: GetSnapshotArgs): Promise<GetSnapshotResponse>;
   listContracts(req: ListContractsArgs): Promise<ListContractsResponse>;
   getContract(req: GetContractArgs): Promise<GetContractResponse>;
+  /** Vista QNX (los hubs sin validar). Los motores anteriores no la tienen y la llamada falla. */
+  getQnxIpcMap(req: { path_prefix: string }): Promise<{ hubs?: unknown[] }>;
   listUnresolved(req: ListUnresolvedArgs): Promise<ListUnresolvedResponse>;
   checkBinding(req: CheckBindingArgs): Promise<CheckBindingResponse>;
   diffContracts(req: DiffContractsArgs): Promise<DiffContractsResponse>;

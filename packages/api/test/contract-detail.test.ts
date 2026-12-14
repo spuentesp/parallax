@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { contractKindOf, normalizeContract } from '../src/contract-detail.js';
+import {
+  contractKindOf,
+  normalizeContract,
+  pickQnxHub,
+  qnxPathOf,
+} from '../src/contract-detail.js';
 import real from './fixtures/lain-get-contract-export-file.json' with { type: 'json' };
+import qnxMap from './fixtures/lain-qnx-ipc-map.json' with { type: 'json' };
 
 // `real` es la respuesta literal de `get_contract` de LAIN 0.15.0 (Saleor,
 // graphql:query:exportFile): el normalizador se prueba contra lo que el motor
@@ -60,5 +66,28 @@ describe('normalizeContract robustness', () => {
     expect(contractKindOf('graphql:mutation:checkoutComplete')).toBe('graphql mutation');
     expect(contractKindOf('http:GET /api/x')).toBe('http');
     expect(contractKindOf('rpc:openshell.v1.OpenShell/Health')).toBe('rpc');
+  });
+});
+
+// `qnxMap` es la mitad get_qnx_ipc_map de tests/fixtures/qnx/golden.json en Lain.
+describe('the QNX hub of a contract', () => {
+  it('is found by the path in the key, with fields in declaration order', () => {
+    const path = qnxPathOf('topic:qnx//dev/sensor');
+    expect(path).toBe('/dev/sensor');
+    const hub = pickQnxHub(qnxMap, path as string, 'sensor-resmgr');
+    expect(hub?.payload[0]?.fields.map((f) => f.path)).toEqual([
+      'hdr.type',
+      'hdr.subtype',
+      'value',
+    ]);
+    expect(hub?.servers[0]).toMatchObject({ call: 'resmgr_attach', directory: false });
+  });
+
+  it('is not found for another path, another service or a malformed answer', () => {
+    expect(pickQnxHub(qnxMap, '/dev', null)).toBeNull();
+    expect(pickQnxHub(qnxMap, '/dev/sensor', 'other')).toBeNull();
+    expect(pickQnxHub({ hubs: [{ name: '/dev/sensor' }] }, '/dev/sensor', null)).toBeNull();
+    expect(pickQnxHub({}, '/dev/sensor', null)).toBeNull();
+    expect(qnxPathOf('topic:kafka/orders')).toBeNull();
   });
 });

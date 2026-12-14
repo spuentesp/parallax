@@ -75,6 +75,56 @@ describe('routes render in isolation', () => {
     expect(screen.getByText(/cannot promote NeedsInvestigation to Verified/i)).toBeTruthy();
   });
 
+  it('Assessment shows a QNX layout change as field order and send sites, with the engine class', async () => {
+    server.use(
+      http.get('/api/assessments/:id', () =>
+        HttpResponse.json({
+          assessment: {
+            ...sampleReport,
+            findings: [
+              {
+                kind: 'FieldTypeChanged',
+                endpoint: { service: 'sensor-resmgr', key: 'topic:qnx//dev/sensor' },
+                compat: 'NeedsReview',
+                impact: { class: 'NeedsInvestigation' },
+                affected: [{ service: 'brake-client', class: 'NeedsInvestigation' }],
+                qnx: {
+                  change: 'LayoutChanged',
+                  struct: 'sensor_msg_t',
+                  header: 'msg-contracts/include/sensor_msg.h',
+                  fields_old: ['hdr.type', 'value'],
+                  fields_new: ['hdr.type', 'flags', 'value'],
+                  conditional: false,
+                  sites: [
+                    {
+                      repo: 'brake-client',
+                      path: 'src/main.c',
+                      line: 18,
+                      site_kind: 'send',
+                      association: 'shared',
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        }),
+      ),
+    );
+    renderWithQuery(
+      <MemoryRouter initialEntries={['/assessments/a_1']}>
+        <Routes>
+          <Route path="/assessments/:assessmentId" element={<Assessment />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('LayoutChanged')).toBeTruthy();
+    expect(screen.getByText('hdr.type, value')).toBeTruthy();
+    expect(screen.getByText('hdr.type, flags, value')).toBeTruthy();
+    expect(screen.getByText('brake-client/src/main.c:18 · shared')).toBeTruthy();
+    expect(screen.getByText('NeedsInvestigation')).toBeTruthy();
+  });
+
   it('Assessment opens with the engine verdict: counts by class, honest scope, and a way to ask', async () => {
     renderWithQuery(
       <MemoryRouter initialEntries={['/orgs/ws_fixture/assessments/a_1']}>

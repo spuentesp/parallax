@@ -4,6 +4,29 @@
 // una forma estable para la interfaz. No se inventa nada: un campo sin lector
 // conocido lo es "dentro del alcance analizado" (ver `readsComplete`), no "seguro".
 
+import { type QnxHub, QnxHubSchema } from '@parallax/shared/domain';
+
+const QNX_KEY = 'topic:qnx/';
+
+/** El path de un contrato QNX (`topic:qnx//dev/sensor` → `/dev/sensor`), o null si no lo es. */
+export function qnxPathOf(key: string): string | null {
+  return key.startsWith(QNX_KEY) ? key.slice(QNX_KEY.length) : null;
+}
+
+/** El hub de `path` en la respuesta de get_qnx_ipc_map; null si no está o no tiene la forma. */
+export function pickQnxHub(
+  raw: { hubs?: unknown[] },
+  path: string,
+  service: string | null,
+): QnxHub | null {
+  for (const candidate of raw.hubs ?? []) {
+    const hub = QnxHubSchema.safeParse(candidate);
+    if (!hub.success || hub.data.name !== path) continue;
+    if (service === null || hub.data.service === service) return hub.data;
+  }
+  return null;
+}
+
 export interface ContractSite {
   repo: string;
   path: string;
@@ -52,6 +75,8 @@ export interface ContractDetailDto {
   providers: Array<ContractSite & { symbol: string | null }>;
   schemas: ContractSchemaDto[];
   consumers: ContractConsumer[];
+  /** Solo en contratos QNX, y solo si el motor tiene get_qnx_ipc_map. */
+  qnx?: QnxHub;
 }
 
 type Obj = Record<string, unknown>;

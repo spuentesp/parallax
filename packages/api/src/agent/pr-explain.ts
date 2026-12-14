@@ -5,6 +5,7 @@
 // hallazgo lleva un id (F1…) y la entrega se verifica por id, no buscando
 // menciones en la prosa.
 
+import { type QnxChange, qnxChange } from '@parallax/shared/domain';
 import { z } from 'zod';
 import type { ToolSpec } from './nemotron.js';
 
@@ -30,6 +31,8 @@ export interface PrFinding {
   affected: Array<{ service: string; class: string | null; reasons: string | null }>;
   /** Ids de evidencia que el motor entregó para este hallazgo. */
   evidenceIds: string[];
+  /** Cambio de mensaje QNX, si el motor lo entregó. */
+  qnx: QnxChange | null;
 }
 
 interface RawChange {
@@ -41,6 +44,7 @@ interface RawChange {
   endpoint?: { key?: unknown; service?: unknown };
   impact?: { class?: unknown; reasons?: unknown };
   affected?: Array<{ service?: unknown; class?: unknown; reasons?: unknown }>;
+  qnx?: unknown;
   paths?: Array<{ start?: unknown; hops?: Array<{ node?: unknown }> }>;
 }
 
@@ -114,8 +118,22 @@ export function buildFindings(changes: readonly unknown[]): PrFinding[] {
         return service ? [{ service, class: str(a.class), reasons: str(a.reasons) }] : [];
       }),
       evidenceIds: [...ids],
+      qnx: qnxChange(c.qnx),
     };
   });
+}
+
+const QNX_NOTE =
+  'QNX messages are copied as raw memory, so field order and C type are the contract: inserting a field moves every later one, and old clients still compile. LayoutChanged: the clients need a rebuild. DefinitionMismatch: a client keeps its own copy of the struct and it no longer matches. "conditional" layouts depend on build flags.';
+
+function describeQnx(q: QnxChange): string[] {
+  const sites = q.sites.map((s) => `${s.repo}/${s.path}:${s.line} (${s.association})`).join(', ');
+  return [
+    `    ${q.change}: ${q.struct} (${q.header})${q.conditional ? ' | conditional' : ''}`,
+    `    field order before: ${q.fields_old.join(', ') || 'none'}`,
+    `    field order after: ${q.fields_new.join(', ') || 'none'}`,
+    `    send sites: ${sites || 'none recorded'}`,
+  ];
 }
 
 function describeFinding(f: PrFinding): string {
@@ -131,6 +149,7 @@ function describeFinding(f: PrFinding): string {
     `${f.id}  ${f.kind}  ${f.service ?? '?'} ${f.key ?? '?'}`,
     `    compat: ${f.compat ?? 'unknown'} | engine class: ${f.engineClass ?? 'unclassified'}${f.reasons.length ? ` (${f.reasons.join(', ')})` : ''}`,
     `    affected consumers: ${affected}`,
+    ...(f.qnx ? describeQnx(f.qnx) : []),
     ...(f.evidenceIds.length ? [`    evidence ids: ${f.evidenceIds.join(' | ')}`] : []),
   ].join('\n');
 }
@@ -152,6 +171,7 @@ export function renderFindingsBlock(
     `The engine compared two snapshots of this workspace and reported ${findings.length} contract change(s). They are facts; their classes are authoritative.`,
     '',
     ...findings.map(describeFinding),
+    ...(findings.some((f) => f.qnx) ? ['', QNX_NOTE] : []),
     ...(skipped ? ['', skipped] : []),
     '',
     coverageLine(coverage),

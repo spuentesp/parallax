@@ -8,6 +8,77 @@ import { CodeImpactSchema } from './code-impact.js';
 // nace de interfaces paralelas).
 
 /**
+ * Detalle de un cambio de mensaje QNX (`changes[].qnx` de diff_contracts). Los campos van en
+ * orden de declaración: QNX copia el mensaje como memoria, así que el orden es el contrato.
+ */
+export const QnxChangeSchema = z.object({
+  change: z.string(),
+  struct: z.string(),
+  header: z.string(),
+  fields_old: z.array(z.string()),
+  fields_new: z.array(z.string()),
+  conditional: z.boolean(),
+  sites: z.array(
+    z.object({
+      repo: z.string(),
+      path: z.string(),
+      line: z.number(),
+      site_kind: z.string(),
+      association: z.string(),
+    }),
+  ),
+});
+export type QnxChange = z.infer<typeof QnxChangeSchema>;
+
+/** El objeto `qnx` de un cambio, o null si falta o no tiene la forma esperada. */
+export function qnxChange(raw: unknown): QnxChange | null {
+  const parsed = QnxChangeSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+/** Un path del namespace QNX, como lo devuelve get_qnx_ipc_map. */
+export const QnxHubSchema = z.object({
+  name: z.string(),
+  service: z.string(),
+  servers: z.array(
+    z.object({
+      repo: z.string(),
+      path: z.string(),
+      line: z.number(),
+      call: z.string(),
+      /** Responde también por todo lo que cuelga de su path. */
+      directory: z.boolean().default(false),
+      /** El path es el valor por defecto: el servidor puede arrancar con otro. */
+      default_path: z.boolean().default(false),
+    }),
+  ),
+  clients: z.array(
+    z.object({
+      repo: z.string(),
+      path: z.string(),
+      line: z.number(),
+      site_kind: z.string(),
+      struct: z.string().nullable(),
+      association: z.string().nullable(),
+      binding: z.string(),
+      confidence: z.number(),
+      opens: z.string().optional(),
+    }),
+  ),
+  /** Campos en orden de declaración: el orden es el contrato. */
+  payload: z.array(
+    z.object({
+      schema: z.string(),
+      defined_in: z.string(),
+      conditional: z.boolean(),
+      fields: z.array(z.object({ path: z.string(), type: z.string() })),
+      copies: z.array(z.string()),
+    }),
+  ),
+});
+export type QnxHub = z.infer<typeof QnxHubSchema>;
+
+/**
  * Hallazgo del motor. Admite los dos vocabularios vivos: el del diff
  * (`{kind, service, field}`) y el que consumen los helpers de investigator
  * (`{endpoint, impact}`). `kind` se normaliza a '' cuando falta; cuando la
@@ -36,6 +107,7 @@ export const AssessmentFindingSchema = z.object({
       }),
     )
     .optional(),
+  qnx: QnxChangeSchema.optional().catch(undefined),
 });
 export type AssessmentFinding = z.infer<typeof AssessmentFindingSchema>;
 

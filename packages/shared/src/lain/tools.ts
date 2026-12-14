@@ -283,6 +283,9 @@ export const UnresolvedReason = z.enum([
   'orm_dynamic_query',
   'external_schema_ref',
   'dynamic_target',
+  // QNX: path relativo al directorio del proceso, o de otro nodo Qnet.
+  'relative_path',
+  'remote_node',
 ]);
 export type UnresolvedReason = z.infer<typeof UnresolvedReason>;
 
