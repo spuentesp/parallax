@@ -1,3 +1,4 @@
+import { QnxContractSnapshotSchema } from '@parallax/shared/domain';
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
@@ -9,6 +10,7 @@ import {
   isQnxUnsupportedError,
   parseRawQnxMap,
 } from '../qnx/index.js';
+import { buildQnxContractSnapshot, diffQnxSnapshots, renderQnxMermaid } from '../qnx/snapshot.js';
 
 const params = z.object({ id: z.string().min(1) });
 
@@ -21,6 +23,14 @@ const mapQuery = z.object({
 const impactQuery = z.object({
   struct: z.string().min(1),
   path: z.string().min(1).optional(),
+});
+
+const exportQuery = z.object({
+  format: z.enum(['json', 'mermaid']).default('json'),
+});
+
+const diffBody = z.object({
+  baseline: QnxContractSnapshotSchema,
 });
 
 export const qnxRoutes: FastifyPluginAsync = async (app) => {
@@ -118,6 +128,114 @@ export const qnxRoutes: FastifyPluginAsync = async (app) => {
           });
         }
         return impact;
+      } catch (err) {
+        if (isQnxUnsupportedError(err)) {
+          return reply.code(501).send({
+            code: 'QnxNotSupported',
+            message: 'QNX message map is not supported by this engine',
+          });
+        }
+        return reply.code(502).send({
+          code: 'LainUnavailable',
+          message: isLainCallError(err) ? err.message : 'Lain engine unreachable',
+        });
+      }
+    },
+  );
+
+  app.get(
+    '/api/workspaces/:id/qnx/export',
+    { config: { scopes: ['read'] }, schema: { params, querystring: exportQuery } },
+    async (req, reply) => {
+      const { id } = req.params as z.infer<typeof params>;
+      const { format } = req.query as z.infer<typeof exportQuery>;
+
+      const [ws] = await app.db
+        .select()
+        .from(schema.workspace)
+        .where(eq(schema.workspace.id, id))
+        .limit(1);
+      if (!ws) {
+        return reply.code(404).send({ code: 'WorkspaceNotFound', message: 'Workspace not found' });
+      }
+      if (!ws.lainUrl) {
+        return reply.code(501).send({
+          code: 'QnxNotSupported',
+          message: 'Workspace has no Lain engine configured',
+        });
+      }
+
+      try {
+        const adapter = await app.lainClientFor({
+          lainUrl: ws.lainUrl,
+          apiVersion: '1',
+          timeoutMs: 30_000,
+        });
+        const raw = await adapter.getQnxIpcMap({ snapshot: 'live' });
+        if (format === 'mermaid') {
+          return renderQnxMermaid(raw);
+        }
+        const repos = await app.db
+          .select()
+          .from(schema.repo)
+          .where(eq(schema.repo.workspaceId, id));
+        return buildQnxContractSnapshot(raw, {
+          workspace: { id: ws.id, name: ws.name },
+          repos: repos.map((r) => ({ id: r.id, uri: r.uri, sha: r.sha })),
+        });
+      } catch (err) {
+        if (isQnxUnsupportedError(err)) {
+          return reply.code(501).send({
+            code: 'QnxNotSupported',
+            message: 'QNX message map is not supported by this engine',
+          });
+        }
+        return reply.code(502).send({
+          code: 'LainUnavailable',
+          message: isLainCallError(err) ? err.message : 'Lain engine unreachable',
+        });
+      }
+    },
+  );
+
+  app.post(
+    '/api/workspaces/:id/qnx/diff',
+    { config: { scopes: ['read'] }, schema: { params, body: diffBody } },
+    async (req, reply) => {
+      const { id } = req.params as z.infer<typeof params>;
+      const { baseline } = req.body as z.infer<typeof diffBody>;
+
+      const [ws] = await app.db
+        .select()
+        .from(schema.workspace)
+        .where(eq(schema.workspace.id, id))
+        .limit(1);
+      if (!ws) {
+        return reply.code(404).send({ code: 'WorkspaceNotFound', message: 'Workspace not found' });
+      }
+      if (!ws.lainUrl) {
+        return reply.code(501).send({
+          code: 'QnxNotSupported',
+          message: 'Workspace has no Lain engine configured',
+        });
+      }
+
+      try {
+        const adapter = await app.lainClientFor({
+          lainUrl: ws.lainUrl,
+          apiVersion: '1',
+          timeoutMs: 30_000,
+        });
+        const raw = await adapter.getQnxIpcMap({ snapshot: 'live' });
+        const repos = await app.db
+          .select()
+          .from(schema.repo)
+          .where(eq(schema.repo.workspaceId, id));
+        const current = buildQnxContractSnapshot(raw, {
+          workspace: { id: ws.id, name: ws.name },
+          repos: repos.map((r) => ({ id: r.id, uri: r.uri, sha: r.sha })),
+        });
+        return diffQnxSnapshots(baseline, current);
       } catch (err) {
         if (isQnxUnsupportedError(err)) {
           return reply.code(501).send({

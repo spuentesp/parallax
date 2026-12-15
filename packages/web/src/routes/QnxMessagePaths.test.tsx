@@ -270,4 +270,42 @@ describe('QNX Message paths page and navigation', () => {
     renderAt('/orgs/ws_old/qnx');
     expect(await screen.findByText(/not supported by this engine/i)).toBeTruthy();
   });
+
+  it('exports a versionable JSON snapshot and a Mermaid diagram from the page', async () => {
+    server.use(
+      http.get('/api/workspaces/ws_qnx/qnx/map', () => HttpResponse.json(QNX_MAP)),
+      http.get('/api/workspaces/ws_qnx/qnx/export', ({ request }) => {
+        const format = new URL(request.url).searchParams.get('format') ?? 'json';
+        if (format === 'mermaid') {
+          return HttpResponse.json({
+            format: 'mermaid',
+            mermaid: 'flowchart LR\n  svc_rpi_gpio("server: rpi-gpio") --> path_gpio["/dev/gpio"]',
+            unresolved_calls: 2,
+            complete: false,
+          });
+        }
+        return HttpResponse.json({
+          schema_version: 1,
+          workspace: { id: 'ws_qnx', name: 'Demo' },
+          repos: [],
+          paths: [],
+          copied_headers: [],
+          unresolved: [],
+          unresolved_calls: 2,
+          complete: false,
+          caveats: [],
+        });
+      }),
+    );
+
+    renderAt('/orgs/ws_qnx/qnx');
+    await screen.findByRole('link', { name: '/dev/gpio' });
+
+    fireEvent.click(screen.getByRole('button', { name: /export snapshot/i }));
+    const exportRegion = await screen.findByRole('region', { name: /contract export/i });
+    expect(await within(exportRegion).findByText(/"schema_version": 1/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /mermaid diagram/i }));
+    expect(await within(exportRegion).findByText(/flowchart LR/)).toBeTruthy();
+  });
 });

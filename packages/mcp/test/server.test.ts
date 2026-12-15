@@ -190,7 +190,7 @@ describe('buildMcpServer', () => {
 });
 
 describe('buildMcpServer (tool contract)', () => {
-  it('registers eleven tools with the documented descriptions and input schemas', async () => {
+  it('registers twelve tools with the documented descriptions and input schemas', async () => {
     const client = await connect();
     const { tools } = await client.listTools();
     const byName = new Map(tools.map((t) => [t.name, t]));
@@ -202,6 +202,7 @@ describe('buildMcpServer (tool contract)', () => {
       'parallax_get_evidence',
       'parallax_list_service_refs',
       'parallax_list_workspaces',
+      'parallax_qnx_export',
       'parallax_qnx_impact',
       'parallax_qnx_map',
       'parallax_step_call_stack',
@@ -601,5 +602,59 @@ describe('buildMcpServer (tool contract)', () => {
     expect(textOf(unsupported as { content: Array<{ type: string; text?: string }> })).toMatch(
       /not supported by this engine/i,
     );
+  });
+
+  it('parallax_qnx_export exports JSON snapshots and Mermaid diagrams', async () => {
+    const jsonSnap = {
+      schema_version: 1,
+      workspace: { id: 'ws_cluster_c', name: 'Cluster C' },
+      paths: [],
+      copied_headers: [],
+      unresolved: [],
+      unresolved_calls: 0,
+      complete: true,
+      caveats: [],
+    };
+    const mermaidOut = {
+      format: 'mermaid',
+      mermaid: 'flowchart LR\n  a --> b',
+      unresolved_calls: 15,
+      complete: false,
+    };
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse(200, jsonSnap))
+      .mockResolvedValueOnce(jsonResponse(200, mermaidOut));
+    const client = await connect();
+
+    const j = await client.callTool({
+      name: 'parallax_qnx_export',
+      arguments: { workspaceId: 'ws_cluster_c', format: 'json' },
+    });
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      1,
+      'http://api/api/workspaces/ws_cluster_c/qnx/export?format=json',
+      expect.anything(),
+    );
+    expect(j.isError).toBeFalsy();
+    expect(j.structuredContent).toEqual(jsonSnap);
+    expect(JSON.parse(textOf(j as { content: Array<{ type: string; text?: string }> }))).toEqual(
+      jsonSnap,
+    );
+
+    const m = await client.callTool({
+      name: 'parallax_qnx_export',
+      arguments: { workspaceId: 'ws_cluster_c', format: 'mermaid' },
+    });
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      2,
+      'http://api/api/workspaces/ws_cluster_c/qnx/export?format=mermaid',
+      expect.anything(),
+    );
+    expect(m.isError).toBeFalsy();
+    expect(textOf(m as { content: Array<{ type: string; text?: string }> })).toBe(
+      mermaidOut.mermaid,
+    );
+    expect(m.structuredContent).toEqual(mermaidOut);
   });
 });

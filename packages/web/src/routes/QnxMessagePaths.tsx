@@ -3,7 +3,7 @@ import type * as React from 'react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiEndpointNotImplemented } from '../api/client.js';
-import { useQnxImpact, useQnxMap, useWorkspace } from '../api/hooks.js';
+import { useQnxExport, useQnxImpact, useQnxMap, useWorkspace } from '../api/hooks.js';
 
 type HubClient = QnxHub['clients'][number];
 
@@ -224,7 +224,10 @@ export function QnxMessagePaths(): React.ReactElement {
   const wsQuery = useWorkspace(orgId);
   const mapQuery = useQnxMap(orgId);
   const [selectedStruct, setSelectedStruct] = useState<string | null>(null);
+  const [exportFormat, setExportFormat] = useState<'json' | 'mermaid' | null>(null);
+  const [copied, setCopied] = useState(false);
   const impactQuery = useQnxImpact(orgId, selectedStruct);
+  const exportQuery = useQnxExport(orgId, exportFormat);
 
   if (mapQuery.isPending) {
     return <p className="p-6 text-sm text-muted">Reading QNX message paths from the engine…</p>;
@@ -249,18 +252,123 @@ export function QnxMessagePaths(): React.ReactElement {
 
   const structs = [...new Set(data.paths.flatMap((h) => h.payload.map((p) => p.schema)))].sort();
 
+  const exportText =
+    exportQuery.data == null
+      ? ''
+      : 'mermaid' in exportQuery.data
+        ? exportQuery.data.mermaid
+        : JSON.stringify(exportQuery.data, null, 2);
+
+  const handleCopyExport = async () => {
+    if (!exportText || !navigator.clipboard) return;
+    await navigator.clipboard.writeText(exportText);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleDownloadJson = () => {
+    if (!exportText || exportFormat !== 'json') return;
+    const blob = new Blob([exportText], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `qnx-contracts-${orgId ?? 'workspace'}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 p-6 pb-24">
-      <div>
-        <div className="text-xs font-medium text-muted mb-1">
-          {wsQuery.data?.workspace?.name ?? orgId}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="text-xs font-medium text-muted mb-1">
+            {wsQuery.data?.workspace?.name ?? orgId}
+          </div>
+          <h1 className="text-2xl font-bold">Message paths</h1>
+          <p className="mt-1 text-sm text-muted">
+            QNX namespace paths, servers, client send sites, message layouts, and startup waits.
+            Only C sources are read, not C++.
+          </p>
         </div>
-        <h1 className="text-2xl font-bold">Message paths</h1>
-        <p className="mt-1 text-sm text-muted">
-          QNX namespace paths, servers, client send sites, message layouts, and startup waits. Only
-          C sources are read, not C++.
-        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setExportFormat(exportFormat === 'json' ? null : 'json')}
+            aria-pressed={exportFormat === 'json'}
+            className="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-fg hover:border-accent"
+          >
+            Export snapshot (JSON)
+          </button>
+          <button
+            type="button"
+            onClick={() => setExportFormat(exportFormat === 'mermaid' ? null : 'mermaid')}
+            aria-pressed={exportFormat === 'mermaid'}
+            className="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-fg hover:border-accent"
+          >
+            Mermaid diagram
+          </button>
+        </div>
       </div>
+
+      {exportFormat && (
+        <section
+          aria-label="Contract export"
+          className="rounded-xl border border-border bg-surface p-4 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold">
+                {exportFormat === 'json'
+                  ? 'Versionable QNX contract snapshot (JSON)'
+                  : 'QNX message-passing Mermaid diagram'}
+              </h2>
+              <p className="text-xs text-muted">
+                {exportFormat === 'json'
+                  ? 'Deterministic JSON with canonical struct layout hashes and copied headers. Commit in Git and diff across releases via POST /qnx/diff.'
+                  : 'Paste into Markdown docs to keep the QNX namespace and startup waitfor graph in sync with code.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {exportFormat === 'json' && exportText && (
+                <button
+                  type="button"
+                  onClick={handleDownloadJson}
+                  className="rounded-lg border border-border-strong px-2.5 py-1 text-xs hover:border-accent"
+                >
+                  Download .json
+                </button>
+              )}
+              {exportText && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleCopyExport();
+                  }}
+                  className="rounded-lg border border-border-strong px-2.5 py-1 text-xs hover:border-accent"
+                >
+                  {copied ? 'Copied' : 'Copy'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setExportFormat(null)}
+                className="rounded-lg border border-border-strong px-2.5 py-1 text-xs text-muted hover:text-fg"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+          {exportQuery.isPending && <p className="text-xs text-muted">Generating export…</p>}
+          {exportQuery.isError && (
+            <p className="text-xs text-warning">Could not generate the export.</p>
+          )}
+          {exportText && (
+            <pre className="max-h-72 overflow-auto rounded-lg border border-border bg-bg p-3 font-mono text-xs">
+              {exportText}
+            </pre>
+          )}
+        </section>
+      )}
 
       {/* Struct picker for pre-edit impact */}
       {structs.length > 0 && (

@@ -4,9 +4,11 @@ import type {
   AssessmentSummary,
   ContractApplyBody,
   ContractApplyResult,
+  QnxContractSnapshot,
   QnxHub,
   QnxImpactResponse,
   QnxMapResponse,
+  QnxMermaidExport,
   TraceFlowBody,
 } from '@parallax/shared/domain';
 import type { TraceFlowResponse } from '@parallax/shared/lain';
@@ -1406,6 +1408,21 @@ export function useQnxImpact(
       return client.get<QnxImpactResponse>(`/api/workspaces/${workspaceId}/qnx/impact?${qs}`);
     },
     enabled: workspaceId != null && struct != null && struct !== '',
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+
+export function useQnxExport(workspaceId: string | undefined, format: 'json' | 'mermaid' | null) {
+  return useQuery({
+    queryKey: ['qnx-export', workspaceId, format ?? ''],
+    queryFn: () => {
+      const qs = new URLSearchParams({ format: format ?? 'json' });
+      return client.get<QnxContractSnapshot | QnxMermaidExport>(
+        `/api/workspaces/${workspaceId}/qnx/export?${qs}`,
+      );
+    },
+    enabled: workspaceId != null && format != null,
     retry: false,
     staleTime: 60_000,
   });

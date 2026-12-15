@@ -323,6 +323,33 @@ export function buildMcpServer(api: ApiClient): McpServer {
     },
   );
 
+  server.tool(
+    'parallax_qnx_export',
+    'Export a versionable QNX contract snapshot (format="json", with canonical struct layout hashes and copied-header list for Git tracking/diffing) or a Mermaid system flowchart (format="mermaid") for a workspace.',
+    {
+      workspaceId: z.string().min(1),
+      format: z.enum(['json', 'mermaid']).default('json'),
+    },
+    async ({ workspaceId, format }) => {
+      try {
+        const qs = new URLSearchParams({ format });
+        const data = await api.get<Record<string, unknown>>(
+          `/api/workspaces/${encodeURIComponent(workspaceId)}/qnx/export?${qs}`,
+        );
+        const text =
+          format === 'mermaid' && typeof data.mermaid === 'string'
+            ? data.mermaid
+            : JSON.stringify(data, null, 2);
+        return {
+          content: [{ type: 'text' as const, text }],
+          structuredContent: data,
+        };
+      } catch (e) {
+        return formatApiError(e);
+      }
+    },
+  );
+
   return server;
 }
 
