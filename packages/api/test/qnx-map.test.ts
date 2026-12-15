@@ -5,9 +5,9 @@ import { createDispatcher } from '../src/agent/dispatcher.js';
 import { investigate } from '../src/agent/investigator.js';
 import type { NemotronResponse, ToolCall } from '../src/agent/nemotron.js';
 import { classifyQuestion } from '../src/agent/playbooks.js';
-import { qnxArgsIn } from '../src/agent/qnx-map.js';
 import { createLainMock } from '../src/lain-adapter/mock.js';
 import type { LainAdapter } from '../src/lain-adapter/types.js';
+import { qnxArgsIn } from '../src/qnx/index.js';
 
 const MAP = JSON.parse(
   readFileSync(new URL('./fixtures/lain-qnx-ipc-map.json', import.meta.url), 'utf8'),

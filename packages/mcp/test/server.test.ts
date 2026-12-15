@@ -190,7 +190,7 @@ describe('buildMcpServer', () => {
 });
 
 describe('buildMcpServer (tool contract)', () => {
-  it('registers eight tools with the documented descriptions and input schemas', async () => {
+  it('registers twelve tools with the documented descriptions and input schemas', async () => {
     const client = await connect();
     const { tools } = await client.listTools();
     const byName = new Map(tools.map((t) => [t.name, t]));
@@ -201,6 +201,10 @@ describe('buildMcpServer (tool contract)', () => {
       'parallax_get_call_chain',
       'parallax_get_evidence',
       'parallax_list_service_refs',
+      'parallax_list_workspaces',
+      'parallax_qnx_export',
+      'parallax_qnx_impact',
+      'parallax_qnx_map',
       'parallax_step_call_stack',
       'parallax_trace_flow',
     ]);
@@ -267,6 +271,21 @@ describe('buildMcpServer (tool contract)', () => {
     expect(evidence.required).toEqual(['assessmentId', 'evidenceId']);
     expect(evidence.properties.assessmentId).toMatchObject({ minLength: 1 });
     expect(evidence.properties.evidenceId).toMatchObject({ minLength: 1 });
+
+    expect(byName.get('parallax_qnx_impact')?.description).toMatch(/before.*editing.*MsgSend/is);
+    const qnxImpact = byName.get('parallax_qnx_impact')?.inputSchema as {
+      properties: Record<string, Record<string, unknown>>;
+      required: string[];
+    };
+    expect(qnxImpact.required).toEqual(['workspaceId', 'struct']);
+    expect(qnxImpact.properties.workspaceId).toMatchObject({ minLength: 1 });
+    expect(qnxImpact.properties.struct).toMatchObject({ minLength: 1 });
+
+    const qnxMap = byName.get('parallax_qnx_map')?.inputSchema as {
+      properties: Record<string, Record<string, unknown>>;
+      required: string[];
+    };
+    expect(qnxMap.required).toEqual(['workspaceId']);
   });
 
   it('parallax_explore requests the orgs path for the given org', async () => {
@@ -438,5 +457,204 @@ describe('buildMcpServer (tool contract)', () => {
     expect(JSON.parse(textOf(res as { content: Array<{ type: string; text?: string }> }))).toEqual(
       payload,
     );
+  });
+
+  it('parallax_list_workspaces returns workspace summaries as text and structured data', async () => {
+    const payload = {
+      workspaces: [
+        {
+          id: 'ws_cluster_c',
+          name: 'Cluster C: QNX Raspberry Pi Message Passing',
+          description: 'QNX 8.0 repos',
+          repoCount: 7,
+          repos: [],
+        },
+      ],
+    };
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse(200, payload));
+    const client = await connect();
+    const res = await client.callTool({ name: 'parallax_list_workspaces', arguments: {} });
+    expect(fetchSpy).toHaveBeenCalledWith('http://api/api/workspaces', expect.anything());
+    expect(res.isError).toBeFalsy();
+    expect(textOf(res as { content: Array<{ type: string; text?: string }> })).toContain(
+      'ws_cluster_c',
+    );
+    expect(res.structuredContent).toEqual(payload);
+  });
+
+  it('parallax_qnx_map forwards filters and returns describeQnxMap text plus structured data', async () => {
+    const payload = {
+      paths: [
+        {
+          name: '/dev/gpio',
+          service: 'rpi-gpio',
+          servers: [],
+          clients: [],
+          payload: [],
+          waitfor: [],
+          image: [],
+        },
+      ],
+      unresolved: [],
+      unresolved_calls: 15,
+      complete: false,
+      summary: '/dev/gpio: server rpi-gpio/resmgr/main.c:699 (service rpi-gpio).',
+    };
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse(200, payload));
+    const client = await connect();
+    const res = await client.callTool({
+      name: 'parallax_qnx_map',
+      arguments: { workspaceId: 'ws_cluster_c', path_prefix: '/dev/gpio', repo: 'rpi-gpio' },
+    });
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'http://api/api/workspaces/ws_cluster_c/qnx/map?path_prefix=%2Fdev%2Fgpio&repo=rpi-gpio',
+      expect.anything(),
+    );
+    expect(res.isError).toBeFalsy();
+    expect(textOf(res as { content: Array<{ type: string; text?: string }> })).toBe(
+      payload.summary,
+    );
+    expect(res.structuredContent).toEqual(payload);
+  });
+
+  it('parallax_qnx_impact returns summary text plus structured sites, and surfaces 404/501 clearly', async () => {
+    const payload = {
+      struct: 'sensor_msg_t',
+      defined_in: 'msg-contracts/include/sensor_msg.h',
+      fields: ['hdr.type uint16_t', 'hdr.subtype uint16_t', 'value uint32_t'],
+      rebuild: [
+        {
+          repo: 'brake-client',
+          file: 'src/main.c',
+          line: 18,
+          id: 'ev1',
+          path: '/dev/sensor',
+          binding: 'exact',
+          confidence: 1,
+        },
+      ],
+      edit_copy_then_rebuild: [
+        {
+          repo: 'telemetry-client',
+          file: 'src/main.c',
+          line: 16,
+          id: 'ev2',
+          path: '/dev/name/local/brake',
+          binding: 'exact',
+          confidence: 1,
+          headers_to_edit: ['telemetry-client/include/telemetry_msg.h'],
+        },
+      ],
+      definition_unknown: [],
+      paths: [],
+      unresolved_calls: 5,
+      complete: false,
+      summary: 'A rebuild fixes 1 send site: brake-client/src/main.c:18.',
+    };
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse(200, payload))
+      .mockResolvedValueOnce(
+        jsonResponse(404, {
+          code: 'QnxStructNotFound',
+          message: 'Struct "foo_t" is not in the QNX message map.',
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(501, {
+          code: 'QnxNotSupported',
+          message: 'QNX message map is not supported by this engine',
+        }),
+      );
+    const client = await connect();
+
+    const ok = await client.callTool({
+      name: 'parallax_qnx_impact',
+      arguments: { workspaceId: 'ws_cluster_c', struct: 'sensor_msg_t', path: '/dev/sensor' },
+    });
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      1,
+      'http://api/api/workspaces/ws_cluster_c/qnx/impact?struct=sensor_msg_t&path=%2Fdev%2Fsensor',
+      expect.anything(),
+    );
+    expect(ok.isError).toBeFalsy();
+    expect(textOf(ok as { content: Array<{ type: string; text?: string }> })).toBe(payload.summary);
+    expect(ok.structuredContent).toEqual(payload);
+
+    const notFound = await client.callTool({
+      name: 'parallax_qnx_impact',
+      arguments: { workspaceId: 'ws_cluster_c', struct: 'foo_t' },
+    });
+    expect(notFound.isError).toBe(true);
+    expect(textOf(notFound as { content: Array<{ type: string; text?: string }> })).toMatch(
+      /not in the QNX message map/i,
+    );
+
+    const unsupported = await client.callTool({
+      name: 'parallax_qnx_impact',
+      arguments: { workspaceId: 'ws_cluster_a', struct: 'sensor_msg_t' },
+    });
+    expect(unsupported.isError).toBe(true);
+    expect(textOf(unsupported as { content: Array<{ type: string; text?: string }> })).toMatch(
+      /not supported by this engine/i,
+    );
+  });
+
+  it('parallax_qnx_export exports JSON snapshots and Mermaid diagrams', async () => {
+    const jsonSnap = {
+      schema_version: 1,
+      workspace: { id: 'ws_cluster_c', name: 'Cluster C' },
+      paths: [],
+      copied_headers: [],
+      unresolved: [],
+      unresolved_calls: 0,
+      complete: true,
+      caveats: [],
+    };
+    const mermaidOut = {
+      format: 'mermaid',
+      mermaid: 'flowchart LR\n  a --> b',
+      unresolved_calls: 15,
+      complete: false,
+    };
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse(200, jsonSnap))
+      .mockResolvedValueOnce(jsonResponse(200, mermaidOut));
+    const client = await connect();
+
+    const j = await client.callTool({
+      name: 'parallax_qnx_export',
+      arguments: { workspaceId: 'ws_cluster_c', format: 'json' },
+    });
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      1,
+      'http://api/api/workspaces/ws_cluster_c/qnx/export?format=json',
+      expect.anything(),
+    );
+    expect(j.isError).toBeFalsy();
+    expect(j.structuredContent).toEqual(jsonSnap);
+    expect(JSON.parse(textOf(j as { content: Array<{ type: string; text?: string }> }))).toEqual(
+      jsonSnap,
+    );
+
+    const m = await client.callTool({
+      name: 'parallax_qnx_export',
+      arguments: { workspaceId: 'ws_cluster_c', format: 'mermaid' },
+    });
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      2,
+      'http://api/api/workspaces/ws_cluster_c/qnx/export?format=mermaid',
+      expect.anything(),
+    );
+    expect(m.isError).toBeFalsy();
+    expect(textOf(m as { content: Array<{ type: string; text?: string }> })).toBe(
+      mermaidOut.mermaid,
+    );
+    expect(m.structuredContent).toEqual(mermaidOut);
   });
 });

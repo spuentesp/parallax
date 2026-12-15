@@ -406,7 +406,7 @@ export class RealLainAdapter implements LainAdapter {
   }
 
   async getQnxIpcMap(req: QnxMapArgs): Promise<{ hubs?: unknown[]; unresolved?: unknown[] }> {
-    return this.call('get_qnx_ipc_map', { ...req });
+    return this.call('get_qnx_ipc_map', { snapshot: req.snapshot ?? 'live', ...req });
   }
 
   async listUnresolved(req: ListUnresolvedArgs): Promise<ListUnresolvedResponse> {

@@ -36,6 +36,36 @@ export function qnxChange(raw: unknown): QnxChange | null {
   return parsed.success ? parsed.data : null;
 }
 
+/** Startup waitfor entry from mkifs buildfiles or post_start scripts. */
+export const QnxWaitforSchema = z.object({
+  binary: z.string().nullable().default(null),
+  buildfile: z.string(),
+  line: z.number(),
+  site: z.string(),
+});
+export type QnxWaitfor = z.infer<typeof QnxWaitforSchema>;
+
+/** Image entry recorded from mkifs buildfiles. */
+export const QnxImageEntrySchema = z.object({
+  target: z.string(),
+  buildfile: z.string(),
+  line: z.number(),
+  site: z.string(),
+});
+export type QnxImageEntry = z.infer<typeof QnxImageEntrySchema>;
+
+/** Unresolved QNX IPC call site reported by get_qnx_ipc_map. */
+export const QnxUnresolvedSchema = z.object({
+  id: z.string().optional(),
+  repo: z.string(),
+  path: z.string(),
+  line: z.number(),
+  reason: z.string(),
+  commit: z.string().optional(),
+  text: z.string().optional(),
+});
+export type QnxUnresolved = z.infer<typeof QnxUnresolvedSchema>;
+
 /** Un path del namespace QNX, como lo devuelve get_qnx_ipc_map. */
 export const QnxHubSchema = z.object({
   name: z.string(),
@@ -76,8 +106,171 @@ export const QnxHubSchema = z.object({
       copies: z.array(z.string()),
     }),
   ),
+  waitfor: z.array(QnxWaitforSchema).default([]),
+  image: z.array(QnxImageEntrySchema).default([]),
 });
 export type QnxHub = z.infer<typeof QnxHubSchema>;
+
+/** One client send site returned by GET /api/workspaces/:id/qnx/impact. */
+export const QnxImpactSiteSchema = z.object({
+  repo: z.string(),
+  file: z.string(),
+  line: z.number(),
+  id: z.string().nullable(),
+  path: z.string(),
+  binding: z.string(),
+  confidence: z.number(),
+  opens: z.string().optional(),
+  headers_to_edit: z.array(z.string()).optional(),
+});
+export type QnxImpactSite = z.infer<typeof QnxImpactSiteSchema>;
+
+/** Impact for a struct on a single QNX namespace path. */
+export const QnxImpactPathGroupSchema = z.object({
+  path: z.string(),
+  service: z.string(),
+  servers: z.array(z.string()),
+  defined_in: z.string(),
+  conditional: z.boolean(),
+  own_copies: z.array(z.string()),
+  rebuild: z.array(QnxImpactSiteSchema),
+  edit_copy_then_rebuild: z.array(QnxImpactSiteSchema),
+  definition_unknown: z.array(QnxImpactSiteSchema),
+});
+export type QnxImpactPathGroup = z.infer<typeof QnxImpactPathGroupSchema>;
+
+/** Response for GET /api/workspaces/:id/qnx/impact. */
+export const QnxImpactResponseSchema = z.object({
+  struct: z.string(),
+  defined_in: z.string(),
+  fields: z.array(z.string()),
+  rebuild: z.array(QnxImpactSiteSchema),
+  edit_copy_then_rebuild: z.array(QnxImpactSiteSchema),
+  definition_unknown: z.array(QnxImpactSiteSchema),
+  paths: z.array(QnxImpactPathGroupSchema),
+  unresolved_calls: z.number(),
+  complete: z.boolean(),
+  summary: z.string(),
+});
+export type QnxImpactResponse = z.infer<typeof QnxImpactResponseSchema>;
+
+/** Response for GET /api/workspaces/:id/qnx/map. */
+export const QnxMapResponseSchema = z.object({
+  paths: z.array(QnxHubSchema),
+  unresolved: z.array(QnxUnresolvedSchema),
+  unresolved_calls: z.number(),
+  complete: z.boolean(),
+  summary: z.string(),
+});
+export type QnxMapResponse = z.infer<typeof QnxMapResponseSchema>;
+
+/** Versionable snapshot of a workspace's QNX IPC contracts for Git tracking and release diffs. */
+export const QnxSnapshotStructSchema = z.object({
+  schema: z.string(),
+  defined_in: z.string(),
+  conditional: z.boolean(),
+  fields: z.array(z.string()),
+  layout_hash: z.string(),
+  own_copies: z.array(z.string()),
+});
+export type QnxSnapshotStruct = z.infer<typeof QnxSnapshotStructSchema>;
+
+export const QnxSnapshotPathSchema = z.object({
+  path: z.string(),
+  service: z.string(),
+  servers: z.array(
+    z.object({
+      repo: z.string(),
+      file: z.string(),
+      line: z.number(),
+      call: z.string(),
+      directory: z.boolean(),
+      default_path: z.boolean(),
+    }),
+  ),
+  structs: z.array(QnxSnapshotStructSchema),
+  clients: z.array(
+    z.object({
+      repo: z.string(),
+      file: z.string(),
+      line: z.number(),
+      site_kind: z.string(),
+      struct: z.string().nullable(),
+      association: z.string().nullable(),
+      binding: z.string(),
+      confidence: z.number(),
+      opens: z.string().optional(),
+    }),
+  ),
+  waitfor: z.array(QnxWaitforSchema),
+  image: z.array(QnxImageEntrySchema),
+});
+export type QnxSnapshotPath = z.infer<typeof QnxSnapshotPathSchema>;
+
+export const QnxContractSnapshotSchema = z.object({
+  schema_version: z.literal(1),
+  workspace: z.object({
+    id: z.string(),
+    name: z.string(),
+  }),
+  repos: z.array(
+    z.object({
+      id: z.string(),
+      uri: z.string(),
+      sha: z.string().nullable(),
+    }),
+  ),
+  paths: z.array(QnxSnapshotPathSchema),
+  copied_headers: z.array(
+    z.object({
+      struct: z.string(),
+      canonical_header: z.string(),
+      copies: z.array(z.string()),
+      paths: z.array(z.string()),
+    }),
+  ),
+  unresolved: z.array(QnxUnresolvedSchema),
+  unresolved_calls: z.number(),
+  complete: z.boolean(),
+  caveats: z.array(z.string()),
+});
+export type QnxContractSnapshot = z.infer<typeof QnxContractSnapshotSchema>;
+
+/** Mermaid diagram export response for GET /api/workspaces/:id/qnx/export?format=mermaid. */
+export const QnxMermaidExportSchema = z.object({
+  format: z.literal('mermaid'),
+  mermaid: z.string(),
+  unresolved_calls: z.number(),
+  complete: z.boolean(),
+});
+export type QnxMermaidExport = z.infer<typeof QnxMermaidExportSchema>;
+
+/** Structural diff between a baseline QNX contract snapshot and the live engine. */
+export const QnxSnapshotDiffSchema = z.object({
+  added_paths: z.array(z.string()),
+  removed_paths: z.array(z.string()),
+  layout_changes: z.array(
+    z.object({
+      path: z.string(),
+      struct: z.string(),
+      defined_in: z.string(),
+      old_hash: z.string(),
+      new_hash: z.string(),
+      fields_old: z.array(z.string()),
+      fields_new: z.array(z.string()),
+      own_copies: z.array(z.string()),
+    }),
+  ),
+  added_structs: z.array(z.object({ path: z.string(), struct: z.string() })),
+  removed_structs: z.array(z.object({ path: z.string(), struct: z.string() })),
+  added_copies: z.array(z.object({ struct: z.string(), copy: z.string() })),
+  removed_copies: z.array(z.object({ struct: z.string(), copy: z.string() })),
+  unresolved_before: z.number(),
+  unresolved_after: z.number(),
+  complete: z.boolean(),
+  summary: z.string(),
+});
+export type QnxSnapshotDiff = z.infer<typeof QnxSnapshotDiffSchema>;
 
 /**
  * Hallazgo del motor. Admite los dos vocabularios vivos: el del diff

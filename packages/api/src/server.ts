@@ -35,6 +35,7 @@ import { orgsRoutes } from './routes/orgs.js';
 import { prRequestRoutes } from './routes/pr-requests.js';
 import { proposalRoutes } from './routes/proposals.js';
 import { publicationRoutes } from './routes/publications.js';
+import { qnxRoutes } from './routes/qnx.js';
 import { queryRoutes } from './routes/query.js';
 import { recommendationsRoutes } from './routes/recommendations.js';
 import { symbolLinksRoutes } from './routes/symbol-links.js';
@@ -71,6 +72,7 @@ export async function buildApp(config: AppConfig): Promise<FastifyInstance> {
   await app.register(prRequestRoutes);
   await app.register(proposalRoutes);
   await app.register(publicationRoutes);
+  await app.register(qnxRoutes);
   await app.register(queryRoutes);
   await app.register(workspaceRoutes);
   await app.register(mapRoutes);

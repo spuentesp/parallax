@@ -174,6 +174,8 @@ const qnxDto = (): ContractDetailDto =>
           copies: ['hardware-component-samples/common/system/gpio/sys/rpi_gpio.h'],
         },
       ],
+      waitfor: [],
+      image: [],
     },
   });
 

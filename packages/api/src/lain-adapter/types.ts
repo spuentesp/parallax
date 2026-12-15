@@ -65,6 +65,8 @@ import type { ProductCodeTool } from './product-tools.js';
 export interface QnxMapArgs {
   snapshot?: LainView;
   path_prefix?: string;
+  repo?: string;
+  include_system?: boolean;
 }
 
 export interface LainAdapter {
