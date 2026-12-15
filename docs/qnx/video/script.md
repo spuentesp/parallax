@@ -1,15 +1,15 @@
 # QNX demo video: script
 
-Target 2:40, hard limit 3:00. Every shot is real output: the local demo (`pnpm demo:qnx`), QNX 8.0 in
-QEMU, and Claude Code connected to Lain. No music, no third-party logos.
+Target 2:30, hard limit 3:00. Every shot is real output: Parallax on QNX's Raspberry Pi repositories,
+QNX 8.0 in QEMU, and a coding agent connected over MCP. No music, no third-party logos.
 
 | # | Scene | Visual |
 |---|---|---|
 | 1 | The silent break | Slide: the struct before and after, and what the server reads |
-| 2 | QNX's own repositories | Map, then the `/dev/gpio` contract page |
-| 3 | A change | The assessment of the fixture: two findings |
+| 2 | Message paths, pre-edit impact, and versionable contracts | `/orgs/ws_cluster_c/qnx`: Message paths, `rpi_gpio_msg_t` pre-edit impact, Export JSON / Mermaid, and `/dev/gpio` contract detail |
+| 3 | A change | The assessment of a struct change: `LayoutChanged` (shared header) vs `DefinitionMismatch` (own copy) |
 | 4 | The proof | Terminal: the fixture on QNX 8.0 in QEMU, before and after the change |
-| 5 | An agent asks | Terminal: Claude Code answers through Lain's MCP tools |
+| 5 | An agent asks | Terminal: coding agent queries MCP before editing `rpi_gpio_msg_t` |
 | 6 | Close | Title card |
 
 ## Narration
@@ -20,12 +20,13 @@ after it moves. Here, a server was rebuilt with a new field, but one client stil
 the old struct. It compiles. It runs. It exits with success. It sends seven, and the server reads
 zero. Nothing reports an error, and that client lives in another repository.
 
-### 2. QNX's own repositories
-Lain reads the code of many repositories and links each QNX server to its clients. Parallax shows the
-result. These are the public repositories behind the QNX Raspberry Pi image. This is the GPIO server:
-the path it registers, its messages with their fields in the real order, and every place that sends to
-it. And a warning: a second repository keeps its own copy of the header, so a change here never
-reaches it.
+### 2. Message paths, pre-edit impact, and versionable contracts
+Lain reads the C code and buildfiles of all seven public Raspberry Pi QNX repositories, and Parallax
+shows every message path in one place: servers, clients grouped by repository, startup waitfor order,
+and explicit labels for shared headers, own copies, and inferred prefix bindings. Before anyone edits
+a line, clicking a struct shows the blast radius: nine send sites need a rebuild, and six need their
+own copied header edited first. You can also export a deterministic JSON contract snapshot with layout
+hashes to track and diff across releases, or copy a Mermaid diagram straight into your docs.
 
 ### 3. A change
 Now, a change in our small test system: a flags field, added to the sensor message. Parallax compares
@@ -41,9 +42,9 @@ new field. The telemetry client sends seven, and the server reads zero. The brak
 Both answers match.
 
 ### 5. An agent asks
-A coding agent can ask the same engine before it writes the change. This is Claude Code, on the GPIO
-message from QNX's repositories. It answers: fifteen send sites break. A rebuild fixes nine. The other
-six use their own copy of the header, and it says which file to edit first.
+A coding agent can ask the same engine over MCP before it writes the change. This is Claude Code, on
+the GPIO message from QNX's repositories. It answers: fifteen send sites are affected. A rebuild fixes
+nine. The other six use their own copy of the header, and it says which file to edit first.
 
 ### 6. Close
 Paths built at run time are listed as unresolved, with the reason, never guessed. Lain and Parallax
@@ -55,9 +56,14 @@ Media goes to `out/` (not committed). The helpers are the ones in `docs/codegeis
 
 ```bash
 export VIDEO_DIR=$PWD/docs/qnx/video
-python3 docs/codegeist/video/scripts/narrate.py           # voice, needs `mmx auth login`
-node docs/qnx/video/scripts/record.mjs                    # scenes 1, 2, 3, 6; needs DEMO_LOG
+export CHROMIUM=/usr/bin/chromium
+python3 docs/qnx/video/scripts/narrate.py                               # voice (default edge-tts; or TTS_BACKEND=mmx)
+# Record scenes 1, 2, 3, 6 against live Fly or local preview:
+BASE_URL=https://marbled-river-9619.fly.dev TOKEN=<read-only-token> \
+  ASSESSMENT_URL=<assessment-url> node docs/qnx/video/scripts/record.mjs
+# Or against local `pnpm demo:qnx`:
+# DEMO_LOG=/path/demo.log node docs/qnx/video/scripts/record.mjs
 PLAYER=... IDLE=5 node docs/qnx/video/scripts/record-terminal.mjs 4 scene-4.cast
 PLAYER=... HOLD=9 node docs/qnx/video/scripts/record-terminal.mjs 5 scene-5.cast
-docs/qnx/video/scripts/assemble.sh                        # fit each scene to its voice, then join
+docs/qnx/video/scripts/assemble.sh                                      # fit each scene to its voice, then join
 ```
