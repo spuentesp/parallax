@@ -1,10 +1,11 @@
 # QNX demo video: script
 
-Target 2:40, hard limit 3:00. Every shot is real output: the local demo (`pnpm demo:qnx`), QNX 8.0 in
+Length 2:48, hard limit 3:00. Every shot is real output: the local demo (`pnpm demo:qnx`), QNX 8.0 in
 QEMU, and Claude Code connected to Lain. No music, no third-party logos.
 
 | # | Scene | Visual |
 |---|---|---|
+| 0 | What Parallax and Lain are | Slide: the logo, then repositories, Lain, and Parallax |
 | 1 | The silent break | Slide: the struct before and after, and what the server reads |
 | 2 | QNX's own repositories | Map, then the `/dev/gpio` contract page |
 | 3 | A change | The assessment of the fixture: two findings |
@@ -13,6 +14,12 @@ QEMU, and Claude Code connected to Lain. No music, no third-party logos.
 | 6 | Close | Title card |
 
 ## Narration
+
+### 0. What Parallax and Lain are
+This is Parallax for QNX. It turns the source code of all your repositories into one map. It has two
+parts, both open source. Lain is the engine. It reads the code, and finds every QNX server, its
+clients, and the messages they share. Your coding agents can ask it directly. Parallax is the app. It
+shows you that map, and what a change will break. Here is the problem it solves.
 
 ### 1. The silent break
 On QNX, processes talk by copying C structs as raw memory. Add one field in the middle, and everything
@@ -56,7 +63,8 @@ Media goes to `out/` (not committed). The helpers are the ones in `docs/codegeis
 ```bash
 export VIDEO_DIR=$PWD/docs/qnx/video
 python3 docs/codegeist/video/scripts/narrate.py           # voice, needs `mmx auth login`
-node docs/qnx/video/scripts/record.mjs                    # scenes 1, 2, 3, 6; needs DEMO_LOG
+# scene 0 was voiced with Kokoro (kokoro-onnx, voice af_heart): the MiniMax quota had run out
+node docs/qnx/video/scripts/record.mjs                    # scenes 0, 1, 2, 3, 6; needs DEMO_LOG
 PLAYER=... IDLE=5 node docs/qnx/video/scripts/record-terminal.mjs 4 scene-4.cast
 PLAYER=... HOLD=9 node docs/qnx/video/scripts/record-terminal.mjs 5 scene-5.cast
 docs/qnx/video/scripts/assemble.sh                        # fit each scene to its voice, then join

@@ -1,4 +1,4 @@
-// Scenes 1, 2, 3 and 6. Scenes 2 and 3 use the running demo (`pnpm demo:qnx`).
+// Scenes 0, 1, 2, 3 and 6. Scenes 2 and 3 use the running demo (`pnpm demo:qnx`).
 //   VIDEO_DIR=$PWD/docs/qnx/video DEMO_LOG=/path/demo.log node docs/qnx/video/scripts/record.mjs [scenes]
 // DEMO_LOG is the demo's output: the links are read from it.
 import fs from 'node:fs';
@@ -20,6 +20,20 @@ async function pointAt(s, locator, ms = 900) {
 }
 
 const scenes = {
+  async 0() {
+    const s = await startScene('scene-0');
+    await s.page.goto(slide('intro.html'));
+    await sleep(800);
+    s.mark('start');
+    // Each step lands where the voice names it.
+    for (const [n, ms] of [[1, 2400], [2, 6200], [3, 9800], [4, 4400]]) {
+      await sleep(ms);
+      await s.page.evaluate((n) => window.step(n), n);
+    }
+    await sleep(2400);
+    s.mark('end');
+    await s.finish();
+  },
   async 1() {
     const s = await startScene('scene-1');
     await s.page.goto(slide('break.html'));

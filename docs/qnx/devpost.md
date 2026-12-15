@@ -177,4 +177,4 @@ NVIDIA Nemotron, Nebius Token Factory
 
 - Lain: https://github.com/spuentesp/lain/tree/dev (MIT; the QNX work is on `dev`)
 - Parallax: https://github.com/spuentesp/parallax (MIT)
-- Video: `<YouTube link>`
+- Video: https://youtu.be/3LLYfd2QI00
