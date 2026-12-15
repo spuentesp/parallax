@@ -4,7 +4,7 @@ set -euo pipefail
 export VIDEO_DIR; VIDEO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 helpers="$VIDEO_DIR/../../codegeist/video/scripts" out="$VIDEO_DIR/out"
 list="$out/concat.txt"; : > "$list"
-for n in 1 2 3 4 5 6; do
+for n in 0 1 2 3 4 5 6; do
   python3 "$helpers/fit.py" "$n" | head -1
   echo "file '$out/fitted/scene-$n.mp4'" >> "$list"
 done
