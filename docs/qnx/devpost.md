@@ -101,6 +101,10 @@ The Lain files are on its `dev` branch.
 
 ## How to test
 
+**Online, nothing to install.** QNX's seven Raspberry Pi repositories are Cluster C on the demo site:
+`https://marbled-river-9619.fly.dev/orgs/ws_cluster_c`. It needs the read-only access link given with the entry.
+Open **Contracts** and pick `/dev/gpio`.
+
 **The demo.** It needs Node 24.21+, pnpm, git and Rust, and no QNX licence:
 
 ```bash
