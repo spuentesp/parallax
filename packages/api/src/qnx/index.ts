@@ -363,7 +363,11 @@ export function buildQnxImpactResponse(
   };
 }
 
-/** True when a Lain error indicates the engine does not implement get_qnx_ipc_map (e.g. v0.16.3). */
+/**
+ * True when a Lain error indicates the engine does not implement get_qnx_ipc_map. v0.16.3 answers an
+ * unknown tool with plain text, which the adapter reports as unparseable. Other errors also name the
+ * tool (a timeout, a rejection), so the name alone proves nothing.
+ */
 export function isQnxUnsupportedError(err: unknown): boolean {
   let msg: string;
   if (err instanceof Error) {
@@ -374,7 +378,7 @@ export function isQnxUnsupportedError(err: unknown): boolean {
   } else {
     msg = String(err);
   }
-  return /unknown tool|tool.*not found|method not found|-32601|not supported|get_qnx_ipc_map/i.test(
+  return /unknown tool|tool.*not found|method not found|-32601|not supported|unparseable content\[0\]\.text for get_qnx_ipc_map/i.test(
     msg,
   );
 }

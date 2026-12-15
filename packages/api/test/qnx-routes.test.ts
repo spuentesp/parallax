@@ -436,6 +436,40 @@ describe('QNX API routes', () => {
     expect((qnxMap.json() as { paths: unknown[] }).paths).toHaveLength(2);
   });
 
+  // Lo que llega de verdad del adaptador: v0.16.3 contesta texto plano a una herramienta que no conoce.
+  it.each([
+    ['a timeout', 'lain call timed out at get_qnx_ipc_map', 502, 'LainUnavailable'],
+    [
+      'a rejection',
+      'lain rejected get_qnx_ipc_map: Invalid argument: repo',
+      502,
+      'LainUnavailable',
+    ],
+    [
+      'the plain-text answer of v0.16.3',
+      'lain returned unparseable content[0].text for get_qnx_ipc_map',
+      501,
+      'QnxNotSupported',
+    ],
+  ])(
+    'tells an engine without the tool from one that fails: %s',
+    async (_, message, status, code) => {
+      engines.set('http://engine-old.test/mcp', {
+        ...createLainMock(),
+        getQnxIpcMap: async () => {
+          throw LainCallError.parse({ code: 'LainUnavailable', message });
+        },
+      });
+      const res = await app.inject({
+        method: 'GET',
+        url: `/api/workspaces/${wsOld}/qnx/map`,
+        headers: READ,
+      });
+      expect(res.statusCode).toBe(status);
+      expect(res.json()).toMatchObject({ code });
+    },
+  );
+
   it('returns the exact same sites from the API, the MCP tool, and the assistant for the same struct', async () => {
     const apiRes = await app.inject({
       method: 'GET',
