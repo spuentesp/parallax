@@ -1,9 +1,14 @@
-import type { QnxHub, QnxImpactResponse } from '@parallax/shared/domain';
+import type {
+  QnxContractSnapshot,
+  QnxHub,
+  QnxImpactResponse,
+  QnxSnapshotDiff,
+} from '@parallax/shared/domain';
 import type * as React from 'react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiEndpointNotImplemented } from '../api/client.js';
-import { useQnxExport, useQnxImpact, useQnxMap, useWorkspace } from '../api/hooks.js';
+import { useQnxDiff, useQnxExport, useQnxImpact, useQnxMap, useWorkspace } from '../api/hooks.js';
 
 type HubClient = QnxHub['clients'][number];
 
@@ -225,9 +230,13 @@ export function QnxMessagePaths(): React.ReactElement {
   const mapQuery = useQnxMap(orgId);
   const [selectedStruct, setSelectedStruct] = useState<string | null>(null);
   const [exportFormat, setExportFormat] = useState<'json' | 'mermaid' | null>(null);
+  const [showDiff, setShowDiff] = useState(false);
+  const [baselineText, setBaselineText] = useState('');
+  const [baselineError, setBaselineError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const impactQuery = useQnxImpact(orgId, selectedStruct);
   const exportQuery = useQnxExport(orgId, exportFormat);
+  const diffMutation = useQnxDiff(orgId);
 
   if (mapQuery.isPending) {
     return <p className="p-6 text-sm text-muted">Reading QNX message paths from the engine…</p>;
@@ -277,6 +286,29 @@ export function QnxMessagePaths(): React.ReactElement {
     URL.revokeObjectURL(url);
   };
 
+  const handleUploadBaseline = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBaselineText(await file.text());
+    setBaselineError(null);
+  };
+
+  const handleRunDiff = () => {
+    setBaselineError(null);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(baselineText);
+    } catch {
+      setBaselineError(
+        'Invalid JSON snapshot. Export a JSON snapshot first, then upload or paste it here.',
+      );
+      return;
+    }
+    diffMutation.mutate(parsed as QnxContractSnapshot);
+  };
+
+  const diffResult: QnxSnapshotDiff | undefined = diffMutation.data;
+
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 p-6 pb-24">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -307,8 +339,147 @@ export function QnxMessagePaths(): React.ReactElement {
           >
             Mermaid diagram
           </button>
+          <button
+            type="button"
+            onClick={() => setShowDiff((v) => !v)}
+            aria-pressed={showDiff}
+            className="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-medium text-fg hover:border-accent"
+          >
+            Compare baseline (.json)
+          </button>
         </div>
       </div>
+
+      {showDiff && (
+        <section
+          aria-label="Compare baseline snapshot"
+          className="rounded-xl border border-border bg-surface p-4 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold">Compare baseline snapshot against live</h2>
+              <p className="text-xs text-muted">
+                Upload or paste a previously exported{' '}
+                <span className="font-mono">qnx-contracts-*.json</span> to see struct layout hash
+                changes, added/removed paths, and copied-header drift.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowDiff(false)}
+              className="rounded-lg border border-border-strong px-2.5 py-1 text-xs text-muted hover:text-fg"
+            >
+              Close
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <label className="cursor-pointer rounded-lg border border-border-strong bg-bg px-3 py-1.5 hover:border-accent">
+              Upload .json file
+              <input
+                type="file"
+                accept=".json,application/json"
+                onChange={(e) => {
+                  void handleUploadBaseline(e);
+                }}
+                className="sr-only"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={handleRunDiff}
+              disabled={!baselineText.trim() || diffMutation.isPending}
+              className="rounded-lg bg-accent px-3 py-1.5 font-medium text-accent-fg disabled:opacity-50"
+            >
+              {diffMutation.isPending ? 'Comparing…' : 'Compare with live'}
+            </button>
+          </div>
+          <textarea
+            aria-label="Baseline snapshot JSON"
+            value={baselineText}
+            onChange={(e) => {
+              setBaselineText(e.target.value);
+              setBaselineError(null);
+            }}
+            rows={4}
+            placeholder="Paste a previously exported qnx-contracts-*.json snapshot..."
+            className="w-full rounded-lg border border-border bg-bg p-2.5 font-mono text-xs text-fg"
+          />
+          {baselineError && <p className="text-xs text-warning">{baselineError}</p>}
+          {diffMutation.isError && (
+            <p className="text-xs text-warning">
+              Could not compare baseline snapshot. Make sure it matches schema_version 1.
+            </p>
+          )}
+          {diffResult && (
+            <div className="rounded-lg border border-border bg-bg p-3 space-y-3 text-xs">
+              <p className="font-medium text-fg">{diffResult.summary}</p>
+              {diffResult.layout_changes.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="font-semibold text-warning">
+                    Struct layout changes ({diffResult.layout_changes.length})
+                  </div>
+                  {diffResult.layout_changes.map((c) => (
+                    <div
+                      key={`${c.path}:${c.struct}`}
+                      className="rounded border border-border bg-surface p-2.5 space-y-1"
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono">
+                        <span className="font-semibold">
+                          {c.struct} on {c.path}
+                        </span>
+                        <span className="text-muted">
+                          {c.old_hash} → {c.new_hash}
+                        </span>
+                      </div>
+                      <div className="text-muted">
+                        defined in <span className="font-mono">{c.defined_in}</span>
+                      </div>
+                      <div className="font-mono text-muted">before: {c.fields_old.join(', ')}</div>
+                      <div className="font-mono text-fg">after: {c.fields_new.join(', ')}</div>
+                      {c.own_copies.length > 0 && (
+                        <div className="text-warning">
+                          Own copies to update first:{' '}
+                          <span className="font-mono">{c.own_copies.join(', ')}</span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {(diffResult.added_paths.length > 0 || diffResult.removed_paths.length > 0) && (
+                <div className="space-y-1">
+                  <div className="font-semibold">Path changes</div>
+                  {diffResult.added_paths.map((p) => (
+                    <div key={`add-${p}`} className="font-mono text-fg">
+                      + {p}
+                    </div>
+                  ))}
+                  {diffResult.removed_paths.map((p) => (
+                    <div key={`rem-${p}`} className="font-mono text-warning">
+                      - {p}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {(diffResult.added_copies.length > 0 || diffResult.removed_copies.length > 0) && (
+                <div className="space-y-1">
+                  <div className="font-semibold">Copied-header changes</div>
+                  {diffResult.added_copies.map((c) => (
+                    <div key={`addc-${c.struct}-${c.copy}`} className="font-mono text-warning">
+                      + {c.struct}: {c.copy}
+                    </div>
+                  ))}
+                  {diffResult.removed_copies.map((c) => (
+                    <div key={`remc-${c.struct}-${c.copy}`} className="font-mono text-muted">
+                      - {c.struct}: {c.copy}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       {exportFormat && (
         <section

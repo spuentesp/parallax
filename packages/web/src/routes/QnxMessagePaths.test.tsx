@@ -308,4 +308,67 @@ describe('QNX Message paths page and navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: /mermaid diagram/i }));
     expect(await within(exportRegion).findByText(/flowchart LR/)).toBeTruthy();
   });
+
+  it('compares a pasted baseline JSON snapshot against the live engine via POST /qnx/diff', async () => {
+    server.use(
+      http.get('/api/workspaces/ws_qnx/qnx/map', () => HttpResponse.json(QNX_MAP)),
+      http.post('/api/workspaces/ws_qnx/qnx/diff', async ({ request }) => {
+        const body = (await request.json()) as { baseline: { schema_version: number } };
+        expect(body.baseline.schema_version).toBe(1);
+        return HttpResponse.json({
+          added_paths: ['/dev/extra'],
+          removed_paths: [],
+          layout_changes: [
+            {
+              path: '/dev/gpio',
+              struct: 'rpi_gpio_msg_t',
+              defined_in: 'rpi-gpio/resmgr/public/sys/rpi_gpio.h',
+              old_hash: 'aaaa1111aaaa1111',
+              new_hash: 'bbbb2222bbbb2222',
+              fields_old: ['hdr _io_msg', 'gpio unsigned', 'value unsigned'],
+              fields_new: ['hdr _io_msg', 'flags unsigned', 'gpio unsigned', 'value unsigned'],
+              own_copies: ['hardware-component-samples/common/system/gpio/sys/rpi_gpio.h'],
+            },
+          ],
+          added_structs: [],
+          removed_structs: [],
+          added_copies: [],
+          removed_copies: [],
+          unresolved_before: 15,
+          unresolved_after: 15,
+          complete: false,
+          summary:
+            '1 struct layout change detected. 1 added path(s), 0 removed path(s). Unresolved calls: 15 before, 15 now (coverage is incomplete). Only C sources are read, not C++.',
+        });
+      }),
+    );
+
+    renderAt('/orgs/ws_qnx/qnx');
+    await screen.findByRole('link', { name: '/dev/gpio' });
+
+    fireEvent.click(screen.getByRole('button', { name: /compare baseline/i }));
+    const diffRegion = await screen.findByRole('region', { name: /compare baseline snapshot/i });
+    const textarea = within(diffRegion).getByLabelText(/baseline snapshot json/i);
+    fireEvent.change(textarea, {
+      target: {
+        value: JSON.stringify({
+          schema_version: 1,
+          workspace: { id: 'ws_qnx', name: 'Demo' },
+          repos: [],
+          paths: [],
+          copied_headers: [],
+          unresolved: [],
+          unresolved_calls: 15,
+          complete: false,
+          caveats: [],
+        }),
+      },
+    });
+    fireEvent.click(within(diffRegion).getByRole('button', { name: /compare with live/i }));
+
+    expect(await within(diffRegion).findByText(/1 struct layout change detected/i)).toBeTruthy();
+    expect(within(diffRegion).getByText(/aaaa1111aaaa1111/)).toBeTruthy();
+    expect(within(diffRegion).getByText(/bbbb2222bbbb2222/)).toBeTruthy();
+    expect(within(diffRegion).getByText(/\+\s*\/dev\/extra/)).toBeTruthy();
+  });
 });

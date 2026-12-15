@@ -9,6 +9,7 @@ import type {
   QnxImpactResponse,
   QnxMapResponse,
   QnxMermaidExport,
+  QnxSnapshotDiff,
   TraceFlowBody,
 } from '@parallax/shared/domain';
 import type { TraceFlowResponse } from '@parallax/shared/lain';
@@ -1425,5 +1426,12 @@ export function useQnxExport(workspaceId: string | undefined, format: 'json' | '
     enabled: workspaceId != null && format != null,
     retry: false,
     staleTime: 60_000,
+  });
+}
+
+export function useQnxDiff(workspaceId: string | undefined) {
+  return useMutation({
+    mutationFn: (baseline: QnxContractSnapshot) =>
+      client.post<QnxSnapshotDiff>(`/api/workspaces/${workspaceId}/qnx/diff`, { baseline }),
   });
 }
