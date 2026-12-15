@@ -1,4 +1,5 @@
-# Fly.io app for the hackathon demo (the two NVIDIA clusters). Build: Dockerfile.fly (Parallax 0.2.0 + Lain 0.16.3).
+# Fly.io app for the hackathon demo (NVIDIA Clusters A & B, QNX Cluster C).
+# Build: Dockerfile.fly (Parallax 0.2.0 + Lain 0.16.3 for A & B + Lain 0.17.0 for C).
 app = 'marbled-river-9619'
 primary_region = 'gru'
 

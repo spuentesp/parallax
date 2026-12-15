@@ -1,14 +1,17 @@
-# Fly.io demo (the two NVIDIA clusters)
+# Fly.io demo (NVIDIA Clusters A & B + QNX Cluster C)
 
 App `marbled-river-9619` (region gru), one machine, 8 GB / 4 shared CPUs (`shared-cpu-4x`, no swap),
 `min_machines_running = 1`.
-Image: `Dockerfile.fly` = Ubuntu 24.04 + Lain v0.16.3 (release binary, sha256-checked) + Parallax + six NVIDIA repos
-cloned at pinned commits (`clone-repos.sh`, LFS not smudged so the worktrees are clean).
+Image: `Dockerfile.fly` = Ubuntu 24.04 + Lain v0.16.3 (Clusters A & B) + Lain v0.17.0 as `lain-qnx`
+(Cluster C, QNX; both release binaries sha256-checked) + Parallax + six NVIDIA repos and seven QNX
+Raspberry Pi repos cloned at pinned commits (`clone-repos.sh`, LFS not smudged so the worktrees are clean).
 
 ## Why the image looks like this
-- **One Lain per cluster** (`repos-a.yaml` on :9999, `repos-b.yaml` on :9998): a single federation would show both
-  clusters' services in both workspaces. `seed-nvidia-demo.ts` points `ws_cluster_a`/`ws_cluster_b` at their engine.
-- **`bake.sh` runs `lain prewarm` for each cluster at build time** (needs Lain >= 0.16.1). `lain server` re-indexes
+- **One Lain per cluster** (`repos-a.yaml` on :9999 and `repos-b.yaml` on :9998 using `lain` v0.16.3;
+  `repos-c.yaml` on :9997 using `lain-qnx` v0.17.0): a single federation would show all clusters' services
+  in every workspace, and keeping A and B on v0.16.3 leaves them unchanged for existing demos.
+  `seed-nvidia-demo.ts` points `ws_cluster_a`, `ws_cluster_b` and `ws_cluster_c` at their engines.
+- **`bake.sh` runs `prewarm` for each cluster at build time** (needs Lain >= 0.16.1). `lain server` re-indexes
   everything on every start unless a startup checkpoint exists. `prewarm` publishes it and fails the build, with the
   reason, if it cannot. Without the baked checkpoint, a cold start on shared CPUs spends minutes indexing and the
   API's boot handshake times out. A start that does not restore it logs `federation startup cache miss: <reason>`.
@@ -20,8 +23,8 @@ cloned at pinned commits (`clone-repos.sh`, LFS not smudged so the worktrees are
   cached entries, only the PR repo's base and head are indexed at runtime. The build fails if an engine does not
   restore the prewarmed checkpoint or a snapshot record is not saved as `ready`. This makes
   `PARALLAX_WARM_SNAPSHOTS` unnecessary. The cache is keyed by the Lain build, so it is rebuilt with every bump.
-- The graphs live in `/lain-data-a` and `/lain-data-b`, **not** on the `/data` volume (the mount would hide them).
-- `entrypoint.sh` waits for each engine to answer `list_services` before starting the API (it refuses to boot without Lain).
+- The graphs live in `/lain-data-a`, `/lain-data-b` and `/lain-data-c`, **not** on the `/data` volume (the mount would hide them).
+- `entrypoint.sh` waits for A and B to answer `list_services` before starting the API (it refuses to boot without them); C is optional at boot so a problem in C cannot take A and B down.
 
 ## Build, push, deploy (the remote Fly builder is too small to index, so build locally)
 ```

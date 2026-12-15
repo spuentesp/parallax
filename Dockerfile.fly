@@ -1,17 +1,25 @@
-# Parallax + Lain 0.16.3 in one image for the Fly.io demo: the two NVIDIA clusters, indexed at BUILD time
-# so a cold start only has to load the graph. Ubuntu 24.04 because the Lain release binary needs glibc 2.39.
+# Parallax + Lain 0.16.3 (Clusters A & B) + Lain 0.17.0 (Cluster C, QNX) in one image for the Fly.io demo,
+# indexed at BUILD time so a cold start only has to load the graphs. Ubuntu 24.04 because the Lain release
+# binaries need glibc 2.39.
 #   podman build -f Dockerfile.fly -t parallax-fly .
 ARG LAIN_TAG=v0.16.3
 ARG LAIN_SHA256=a0c25fced9026bcde900155129167d2a8203c477b97ed641836fa54dd70b8e22
+ARG LAIN_QNX_TAG=v0.17.0
+ARG LAIN_QNX_SHA256=PENDING_V0170_RELEASE
 
 FROM ubuntu:24.04 AS lain
 ARG LAIN_TAG
 ARG LAIN_SHA256
+ARG LAIN_QNX_TAG
+ARG LAIN_QNX_SHA256
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 RUN curl -fsSL "https://github.com/spuentesp/lain/releases/download/${LAIN_TAG}/lain-${LAIN_TAG#v}-x86_64-unknown-linux-gnu.tar.gz" -o /lain.tgz \
  && echo "${LAIN_SHA256}  /lain.tgz" | sha256sum -c - \
  && mkdir /lain && tar -xzf /lain.tgz -C /lain
+RUN curl -fsSL "https://github.com/spuentesp/lain/releases/download/${LAIN_QNX_TAG}/lain-${LAIN_QNX_TAG#v}-x86_64-unknown-linux-gnu.tar.gz" -o /lain-qnx.tgz \
+ && echo "${LAIN_QNX_SHA256}  /lain-qnx.tgz" | sha256sum -c - \
+ && mkdir /lain-qnx && tar -xzf /lain-qnx.tgz -C /lain-qnx
 
 FROM alpine/git AS repos
 COPY deploy/fly/clone-repos.sh /clone-repos.sh
@@ -26,14 +34,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
  && rm -rf /var/lib/apt/lists/*
 COPY --from=lain /lain/lain /usr/local/bin/lain
 COPY --from=lain /lain/lain-git-sidecar /usr/local/bin/lain-git-sidecar
+COPY --from=lain /lain-qnx/lain /usr/local/bin/lain-qnx
+RUN /usr/local/bin/lain-qnx schema dump --out /tmp/lain-qnx-schema.json \
+ && grep -q '"get_qnx_ipc_map"' /tmp/lain-qnx-schema.json \
+ && rm -f /tmp/lain-qnx-schema.json
 COPY --from=repos /repos /repos
-COPY deploy/fly/repos-a.yaml deploy/fly/repos-b.yaml /repos/
+COPY deploy/fly/repos-a.yaml deploy/fly/repos-b.yaml deploy/fly/repos-c.yaml /repos/
 ENV LAIN_GIT_SIDECAR_BIN=/usr/local/bin/lain-git-sidecar \
     LAIN_DISABLE_FILE_WATCHER=1 LAIN_DISABLE_COMMIT_SYNC=1
 
 # One engine per cluster, so each workspace sees only its own repos. `lain prewarm` publishes each one's
-# startup checkpoint; the graphs land in /lain-data-a and /lain-data-b (outside the /data volume,
-# which would hide them). A cold start on Fly then restores them instead of re-indexing.
+# startup checkpoint; the graphs land in /lain-data-a, /lain-data-b and /lain-data-c (outside the /data
+# volume, which would hide them). A cold start on Fly then restores them instead of re-indexing.
 # BAKE_SNAPSHOTS=1 (default) also bakes each cluster's pinned-commit snapshot cache (see bake.sh);
 # --build-arg BAKE_SNAPSHOTS=0 skips it.
 ARG BAKE_SNAPSHOTS=1
@@ -48,6 +60,7 @@ RUN pnpm install --frozen-lockfile \
 ENV NODE_ENV=production PORT=8080 \
     LAIN_ADAPTER=real LAIN_URL=http://127.0.0.1:9999/mcp \
     CLUSTER_A_LAIN_URL=http://127.0.0.1:9999/mcp CLUSTER_B_LAIN_URL=http://127.0.0.1:9998/mcp \
+    CLUSTER_C_LAIN_URL=http://127.0.0.1:9997/mcp \
     DATABASE_PATH=/data/parallax.db WEB_BUNDLE_PATH=/app/packages/web/dist \
     LAIN_SNAPSHOT_RESIDENT_IDLE_SECS=60
 VOLUME /data

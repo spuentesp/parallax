@@ -10,7 +10,8 @@
 set -euo pipefail
 lain prewarm --config /repos/repos-a.yaml
 lain prewarm --config /repos/repos-b.yaml
-echo "baked both startup checkpoints"
+lain-qnx prewarm --config /repos/repos-c.yaml
+echo "baked all three startup checkpoints"
 
 if [[ "${BAKE_SNAPSHOTS:-1}" == "0" ]]; then
   echo "BAKE_SNAPSHOTS=0: snapshot cache not baked"
@@ -26,31 +27,32 @@ pins_json() { # pins_json <config>: {"<repo id>":"<HEAD sha of /repos/<id>>", ..
   echo "{$out}"
 }
 
-bake_cluster() { # bake_cluster <config> <port>
-  local log="/tmp/bake-lain-$2.log" pid i body
-  lain server --config "/repos/$1" --transport http --port "$2" > "$log" 2>&1 &
+bake_cluster() { # bake_cluster <bin> <config> <port>
+  local bin="$1" cfg="$2" port="$3" log="/tmp/bake-lain-$3.log" pid i body
+  "$bin" server --config "/repos/$cfg" --transport http --port "$port" > "$log" 2>&1 &
   pid=$!
   for i in $(seq 1 600); do
-    body="$(curl -s -m 8 -X POST "http://127.0.0.1:$2/mcp" \
+    body="$(curl -s -m 8 -X POST "http://127.0.0.1:$port/mcp" \
       -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
       -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_services","arguments":{"snapshot":"live"}}}' || true)"
     [[ "$body" == *'"result"'* ]] && break
-    kill -0 "$pid" 2>/dev/null || { echo "lain ($1) exited:"; tail -30 "$log"; exit 1; }
+    kill -0 "$pid" 2>/dev/null || { echo "$bin ($cfg) exited:"; tail -30 "$log"; exit 1; }
     sleep 1
   done
-  grep -q 'startup cache hit' "$log" || { echo "lain ($1) did not restore the prewarmed checkpoint:"; tail -30 "$log"; kill "$pid"; exit 1; }
-  if ! node /usr/local/bin/bake-snapshots.mjs "http://127.0.0.1:$2/mcp" "$(pins_json "$1")"; then
+  grep -q 'startup cache hit' "$log" || { echo "$bin ($cfg) did not restore the prewarmed checkpoint:"; tail -30 "$log"; kill "$pid"; exit 1; }
+  if ! node /usr/local/bin/bake-snapshots.mjs "http://127.0.0.1:$port/mcp" "$(pins_json "$cfg")"; then
     tail -30 "$log"; kill "$pid"; exit 1
   fi
   kill "$pid"; wait "$pid" 2>/dev/null || true
   rm -f "$log"
   # A record saved as pending/indexing makes Lain re-queue (re-index) all its repos at every boot.
   local dir rec
-  dir="$(sed -n 's/^data_dir: *//p' "/repos/$1")"
+  dir="$(sed -n 's/^data_dir: *//p' "/repos/$cfg")"
   for rec in "$dir"/snapshots/snap_*.json; do
     grep -q '"state": *"ready"' "$rec" || { echo "snapshot record $rec not saved as ready:"; head -c 1500 "$rec"; exit 1; }
   done
 }
-bake_cluster repos-a.yaml 9999
-bake_cluster repos-b.yaml 9998
-echo "baked both snapshot caches"
+bake_cluster lain repos-a.yaml 9999
+bake_cluster lain repos-b.yaml 9998
+bake_cluster lain-qnx repos-c.yaml 9997
+echo "baked all three snapshot caches"

@@ -1,0 +1,36 @@
+# Lain federation for cluster C on Fly (see Dockerfile.fly). Own engine (lain-qnx), own index.
+data_dir: /lain-data-c
+max_concurrent_indexers: 2
+ready_threshold: 0.0
+
+repos:
+  - id: rpi-gpio
+    source: {type: workspace_dir, path: /repos/rpi-gpio}
+  - id: rpi-mailbox
+    source: {type: workspace_dir, path: /repos/rpi-mailbox}
+  - id: rpi-thermal
+    source: {type: workspace_dir, path: /repos/rpi-thermal}
+  - id: simple-terminal
+    source: {type: workspace_dir, path: /repos/simple-terminal}
+  - id: trilobot
+    source: {type: workspace_dir, path: /repos/trilobot}
+  - id: hardware-component-samples
+    source: {type: workspace_dir, path: /repos/hardware-component-samples}
+  - id: raspberry-pi-4-qnx-8.0
+    source: {type: workspace_dir, path: /repos/raspberry-pi-4-qnx-8.0}
+
+services:
+  - name: rpi-gpio
+    repo: rpi-gpio
+  - name: rpi-mailbox
+    repo: rpi-mailbox
+  - name: rpi-thermal
+    repo: rpi-thermal
+  - name: simple-terminal
+    repo: simple-terminal
+  - name: trilobot
+    repo: trilobot
+  - name: hardware-component-samples
+    repo: hardware-component-samples
+  - name: raspberry-pi-4-qnx-8-0
+    repo: raspberry-pi-4-qnx-8.0

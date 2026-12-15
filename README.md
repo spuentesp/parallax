@@ -152,10 +152,12 @@ For resource-constrained installs, `install.sh` passes `LAIN_DISABLE_LSP`, `LAIN
 removes the token from the address bar, and opens the architecture map of
 Cluster A: NVIDIA's [OpenShell](https://github.com/NVIDIA/OpenShell) gRPC gateway with
 its consumers [NemoClaw](https://github.com/NVIDIA/NemoClaw) and
-[NeMo-Fabric](https://github.com/NVIDIA/NeMo-Fabric). Cluster B
-(`/orgs/ws_cluster_b`) is the [NeMo Agent Toolkit](https://github.com/NVIDIA/NeMo-Agent-Toolkit)
-HTTP stack with its UI and examples. Both are analysed from public repos at pinned
-commits. Without the link the app asks for an access token. The token is **read-only**: you can explore the map and ask
+[NeMo-Fabric](https://github.com/NVIDIA/NeMo-Fabric). Cluster B (`/orgs/ws_cluster_b`) is the [NeMo Agent Toolkit](https://github.com/NVIDIA/NeMo-Agent-Toolkit)
+HTTP stack with its UI and examples. Cluster C (`/orgs/ws_cluster_c`) is QNX's public
+Raspberry Pi 8.0 message-passing repositories (`rpi-gpio`, `rpi-mailbox`, `rpi-thermal`,
+`simple-terminal`, `trilobot`, `hardware-component-samples`, `raspberry-pi-4-qnx-8.0`). All
+three are analysed from public repos at pinned commits. Without the link the app asks for an
+access token. The token is **read-only**: you can explore the map and ask
 questions, but you cannot rebuild the graph or change workspaces.
 
 **Three-minute tour**
