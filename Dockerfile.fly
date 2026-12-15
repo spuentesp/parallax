@@ -5,7 +5,7 @@
 ARG LAIN_TAG=v0.16.3
 ARG LAIN_SHA256=a0c25fced9026bcde900155129167d2a8203c477b97ed641836fa54dd70b8e22
 ARG LAIN_QNX_TAG=v0.17.0
-ARG LAIN_QNX_SHA256=PENDING_V0170_RELEASE
+ARG LAIN_QNX_SHA256=41939b82c8b06e8422f5e4501b815517f304f51de3423a8eb805e751388ef20c
 
 FROM ubuntu:24.04 AS lain
 ARG LAIN_TAG
@@ -34,8 +34,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
  && rm -rf /var/lib/apt/lists/*
 COPY --from=lain /lain/lain /usr/local/bin/lain
 COPY --from=lain /lain/lain-git-sidecar /usr/local/bin/lain-git-sidecar
-COPY --from=lain /lain-qnx/lain /usr/local/bin/lain-qnx
-RUN /usr/local/bin/lain-qnx schema dump --out /tmp/lain-qnx-schema.json \
+# Cluster C's engine, with the git sidecar of its own release (LAIN_GIT_SIDECAR_BIN below is for A and B).
+COPY --from=lain /lain-qnx/lain /lain-qnx/lain-git-sidecar /opt/lain-qnx/
+RUN printf '#!/bin/sh\nLAIN_GIT_SIDECAR_BIN=/opt/lain-qnx/lain-git-sidecar exec /opt/lain-qnx/lain "$@"\n' > /usr/local/bin/lain-qnx \
+ && chmod +x /usr/local/bin/lain-qnx \
+ && lain-qnx schema dump --out /tmp/lain-qnx-schema.json \
  && grep -q '"get_qnx_ipc_map"' /tmp/lain-qnx-schema.json \
  && rm -f /tmp/lain-qnx-schema.json
 COPY --from=repos /repos /repos
