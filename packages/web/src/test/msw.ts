@@ -96,6 +96,12 @@ export const handlers = [
     HttpResponse.json({ results: [], meta: { source: 'unconfigured' } }),
   ),
   http.post('/api/workspaces/:id/evidence', () => HttpResponse.json({ items: [], source: 'mock' })),
+  http.get('/api/workspaces/:id/qnx/map', () =>
+    HttpResponse.json(
+      { code: 'QnxNotSupported', message: 'QNX message map is not supported by this engine' },
+      { status: 501 },
+    ),
+  ),
 ];
 
 export const server = setupServer(...handlers);

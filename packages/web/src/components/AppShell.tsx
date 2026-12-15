@@ -1,6 +1,6 @@
 import type * as React from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { useOrgMap, useWhoami } from '../api/hooks.js';
+import { useOrgMap, useQnxMap, useWhoami } from '../api/hooks.js';
 import { useCurrentOrg } from '../nav/currentOrg.js';
 import { readMapSearch } from '../nav/mapState.js';
 import { useSignOut } from './AuthGate.js';
@@ -20,7 +20,16 @@ export const NAV_ITEMS = [
   { key: 'coverage', label: 'Coverage', icon: 'coverage', path: '/coverage' },
 ] as const;
 
-function NavIcon({ name }: { name: (typeof NAV_ITEMS)[number]['icon'] }): React.ReactElement {
+const QNX_NAV_ITEM = {
+  key: 'qnx',
+  label: 'Message paths',
+  icon: 'qnx',
+  path: '/qnx',
+} as const;
+
+type NavItem = (typeof NAV_ITEMS)[number] | typeof QNX_NAV_ITEM;
+
+function NavIcon({ name }: { name: NavItem['icon'] }): React.ReactElement {
   const common = {
     width: 16,
     height: 16,
@@ -63,6 +72,14 @@ function NavIcon({ name }: { name: (typeof NAV_ITEMS)[number]['icon'] }): React.
       </svg>
     );
   }
+  if (name === 'qnx') {
+    return (
+      <svg {...common} aria-hidden="true">
+        <path d="M2.5 4.5h4.5M2.5 8h11M2.5 11.5h7.5" />
+        <path d="M11.5 6l2 2-2 2" />
+      </svg>
+    );
+  }
   return (
     <svg {...common} aria-hidden="true">
       <rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1" />
@@ -83,18 +100,23 @@ export function AppShell(): React.ReactElement {
   // Mismos parámetros que el mapa sin expandir: el servidor lo tiene en caché y
   // de ahí sale si los datos son reales o de muestra.
   const map = useOrgMap(orgId ?? undefined, { expand: [], filters: {} });
+  const qnxMap = useQnxMap(orgId ?? undefined);
+  const hasQnxPaths = (qnxMap.data?.paths.length ?? 0) > 0;
+  const navItems: readonly NavItem[] = hasQnxPaths
+    ? [NAV_ITEMS[0], NAV_ITEMS[1], NAV_ITEMS[2], QNX_NAV_ITEM, NAV_ITEMS[3], NAV_ITEMS[4]]
+    : NAV_ITEMS;
   const mapSource = map.data?.meta?.source;
   const sample = mapSource === 'unconfigured' || mapSource === 'none';
   const engineDown = mapSource === 'error';
   const base = orgId ? `/orgs/${orgId}` : null;
   // Volver al mapa lo deja como se dejó (filtros, foco, nodos abiertos).
-  const targetFor = (item: (typeof NAV_ITEMS)[number]): string | null => {
+  const targetFor = (item: NavItem): string | null => {
     if (!base) return null;
     if (item.key !== 'map') return `${base}${item.path}`;
     const saved = readMapSearch(orgId ?? '');
     return saved === '' ? base : `${base}?${saved}`;
   };
-  const isActive = (item: (typeof NAV_ITEMS)[number]): boolean => {
+  const isActive = (item: NavItem): boolean => {
     if (!base) return false;
     const path = location.pathname;
     if (item.key === 'map') return path === base || path.startsWith(`${base}/services`);
@@ -120,7 +142,7 @@ export function AppShell(): React.ReactElement {
         <OrgSwitcher compact={!wide} />
 
         <nav className="flex flex-col gap-0.5" aria-label="Main">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const to = targetFor(item);
             const active = isActive(item);
             const cls = `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors ${

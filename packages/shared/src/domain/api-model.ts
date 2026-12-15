@@ -36,6 +36,36 @@ export function qnxChange(raw: unknown): QnxChange | null {
   return parsed.success ? parsed.data : null;
 }
 
+/** Startup waitfor entry from mkifs buildfiles or post_start scripts. */
+export const QnxWaitforSchema = z.object({
+  binary: z.string().nullable().default(null),
+  buildfile: z.string(),
+  line: z.number(),
+  site: z.string(),
+});
+export type QnxWaitfor = z.infer<typeof QnxWaitforSchema>;
+
+/** Image entry recorded from mkifs buildfiles. */
+export const QnxImageEntrySchema = z.object({
+  target: z.string(),
+  buildfile: z.string(),
+  line: z.number(),
+  site: z.string(),
+});
+export type QnxImageEntry = z.infer<typeof QnxImageEntrySchema>;
+
+/** Unresolved QNX IPC call site reported by get_qnx_ipc_map. */
+export const QnxUnresolvedSchema = z.object({
+  id: z.string().optional(),
+  repo: z.string(),
+  path: z.string(),
+  line: z.number(),
+  reason: z.string(),
+  commit: z.string().optional(),
+  text: z.string().optional(),
+});
+export type QnxUnresolved = z.infer<typeof QnxUnresolvedSchema>;
+
 /** Un path del namespace QNX, como lo devuelve get_qnx_ipc_map. */
 export const QnxHubSchema = z.object({
   name: z.string(),
@@ -76,8 +106,63 @@ export const QnxHubSchema = z.object({
       copies: z.array(z.string()),
     }),
   ),
+  waitfor: z.array(QnxWaitforSchema).default([]),
+  image: z.array(QnxImageEntrySchema).default([]),
 });
 export type QnxHub = z.infer<typeof QnxHubSchema>;
+
+/** One client send site returned by GET /api/workspaces/:id/qnx/impact. */
+export const QnxImpactSiteSchema = z.object({
+  repo: z.string(),
+  file: z.string(),
+  line: z.number(),
+  id: z.string().nullable(),
+  path: z.string(),
+  binding: z.string(),
+  confidence: z.number(),
+  opens: z.string().optional(),
+  headers_to_edit: z.array(z.string()).optional(),
+});
+export type QnxImpactSite = z.infer<typeof QnxImpactSiteSchema>;
+
+/** Impact for a struct on a single QNX namespace path. */
+export const QnxImpactPathGroupSchema = z.object({
+  path: z.string(),
+  service: z.string(),
+  servers: z.array(z.string()),
+  defined_in: z.string(),
+  conditional: z.boolean(),
+  own_copies: z.array(z.string()),
+  rebuild: z.array(QnxImpactSiteSchema),
+  edit_copy_then_rebuild: z.array(QnxImpactSiteSchema),
+  definition_unknown: z.array(QnxImpactSiteSchema),
+});
+export type QnxImpactPathGroup = z.infer<typeof QnxImpactPathGroupSchema>;
+
+/** Response for GET /api/workspaces/:id/qnx/impact. */
+export const QnxImpactResponseSchema = z.object({
+  struct: z.string(),
+  defined_in: z.string(),
+  fields: z.array(z.string()),
+  rebuild: z.array(QnxImpactSiteSchema),
+  edit_copy_then_rebuild: z.array(QnxImpactSiteSchema),
+  definition_unknown: z.array(QnxImpactSiteSchema),
+  paths: z.array(QnxImpactPathGroupSchema),
+  unresolved_calls: z.number(),
+  complete: z.boolean(),
+  summary: z.string(),
+});
+export type QnxImpactResponse = z.infer<typeof QnxImpactResponseSchema>;
+
+/** Response for GET /api/workspaces/:id/qnx/map. */
+export const QnxMapResponseSchema = z.object({
+  paths: z.array(QnxHubSchema),
+  unresolved: z.array(QnxUnresolvedSchema),
+  unresolved_calls: z.number(),
+  complete: z.boolean(),
+  summary: z.string(),
+});
+export type QnxMapResponse = z.infer<typeof QnxMapResponseSchema>;
 
 /**
  * Hallazgo del motor. Admite los dos vocabularios vivos: el del diff

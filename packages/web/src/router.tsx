@@ -10,6 +10,7 @@ import { Contracts } from './routes/Contracts.js';
 import { Coverage } from './routes/Coverage.js';
 import { LegacyAssessmentRedirect } from './routes/LegacyAssessmentRedirect.js';
 import { OrgLayout } from './routes/OrgLayout.js';
+import { QnxMessagePaths } from './routes/QnxMessagePaths.js';
 import { Query } from './routes/Query.js';
 import { Home, ToWorkspaceList, WorkspaceRedirect } from './routes/Redirects.js';
 import { Repos } from './routes/Repos.js';
@@ -45,6 +46,7 @@ export const routes: RouteObject[] = [
           { path: 'repos', element: <Repos /> },
           { path: 'contracts', element: <Contracts /> },
           { path: 'contracts/detail', element: <ContractDetail /> },
+          { path: 'qnx', element: <QnxMessagePaths /> },
           { path: 'services/:serviceId', element: <Service /> },
           { path: 'coverage', element: <Coverage /> },
           { path: 'query', element: <Query /> },

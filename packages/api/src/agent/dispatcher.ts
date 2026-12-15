@@ -31,9 +31,9 @@ import { z } from 'zod';
 import { INVESTIGATOR_DEFAULTS } from '../config.js';
 import type { DocHit, WebDoc } from '../docs/index.js';
 import type { LainAdapter } from '../lain-adapter/types.js';
+import { describeQnxMap, type QnxMapSummary, qnxArgsIn, summarizeQnxMap } from '../qnx/index.js';
 import { CODE_TOOL_ARGS, CODE_TOOL_DESCRIPTIONS, CODE_TOOLS, type CodeTool } from './code-tools.js';
 import type { ToolCall, ToolSpec } from './nemotron.js';
-import { describeQnxMap, type QnxMapSummary, qnxArgsIn, summarizeQnxMap } from './qnx-map.js';
 import { scrubQuery, type WebPage, type WebSearch } from './web-search.js';
 
 export const DISPATCHER_TOOLS = [

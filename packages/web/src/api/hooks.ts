@@ -5,6 +5,8 @@ import type {
   ContractApplyBody,
   ContractApplyResult,
   QnxHub,
+  QnxImpactResponse,
+  QnxMapResponse,
   TraceFlowBody,
 } from '@parallax/shared/domain';
 import type { TraceFlowResponse } from '@parallax/shared/lain';
@@ -1358,5 +1360,53 @@ export function useGraphQuery(workspaceId: string | undefined) {
   return useMutation({
     mutationFn: (body: { ops: GraphQueryOp[]; repos?: string[] }) =>
       client.post<GraphQueryResultDto>(`/api/workspaces/${workspaceId}/graph-query`, body),
+  });
+}
+
+// ── QNX message paths & pre-edit struct impact ──
+
+export function useQnxMap(
+  workspaceId: string | undefined,
+  filters: { path_prefix?: string; struct?: string; repo?: string } = {},
+) {
+  return useQuery({
+    queryKey: [
+      'qnx-map',
+      workspaceId,
+      filters.path_prefix ?? '',
+      filters.struct ?? '',
+      filters.repo ?? '',
+    ],
+    queryFn: () => {
+      const qs = new URLSearchParams();
+      if (filters.path_prefix) qs.set('path_prefix', filters.path_prefix);
+      if (filters.struct) qs.set('struct', filters.struct);
+      if (filters.repo) qs.set('repo', filters.repo);
+      const suffix = qs.toString();
+      return client.get<QnxMapResponse>(
+        `/api/workspaces/${workspaceId}/qnx/map${suffix ? `?${suffix}` : ''}`,
+      );
+    },
+    enabled: workspaceId != null,
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+
+export function useQnxImpact(
+  workspaceId: string | undefined,
+  struct: string | null,
+  path?: string,
+) {
+  return useQuery({
+    queryKey: ['qnx-impact', workspaceId, struct ?? '', path ?? ''],
+    queryFn: () => {
+      const qs = new URLSearchParams({ struct: struct ?? '' });
+      if (path) qs.set('path', path);
+      return client.get<QnxImpactResponse>(`/api/workspaces/${workspaceId}/qnx/impact?${qs}`);
+    },
+    enabled: workspaceId != null && struct != null && struct !== '',
+    retry: false,
+    staleTime: 60_000,
   });
 }
