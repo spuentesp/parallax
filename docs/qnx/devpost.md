@@ -164,14 +164,6 @@ which clients have their own copy of the struct.
 - Compiler padding and alignment, which the layout comparison does not calculate yet.
 - Warnings for renamed paths and changed message type constants.
 
-## Related tools
-
-- **NeutrinoGuard** builds a static IPC graph inside one repository and covers timing and deadlock
-  questions that we do not.
-- **QNX-ChangeGuard** reviews changes to SLM configuration.
-
-Parallax is about message contracts between repositories, and works alongside both.
-
 ## Built with
 
 QNX SDP 8.0, QEMU, Rust, tree-sitter, TypeScript, React, Fastify, SQLite, Model Context Protocol,
